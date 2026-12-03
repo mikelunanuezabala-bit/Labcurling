@@ -1,10 +1,10 @@
 // S13 Comparar dos vídeos: lado a lado o superpuestos, enlazados con un solo control.
-import { videos, athletes, annotations, calibrations, markers } from '../db.js';
-import { Player, LinkedGroup, mountControls, PHASES, phaseShort, phaseName } from '../player.js';
-import { esc, toast, emptyState, fmtShort } from '../ui.js';
-import { icon } from '../icons.js';
+import { videos, athletes, annotations, calibrations, markers } from './db.js';
+import { Player, LinkedGroup, mountControls, PHASES, phaseShort, phaseName } from './player.js';
+import { esc, toast, emptyState, fmtShort } from './ui.js';
+import { icon } from './icons.js';
 import { gridHtml } from './grid.js';
-import { videoName } from '../actions.js';
+import { videoName } from './actions.js';
 
 async function loadSide(id) {
   const v = await videos.get(id);

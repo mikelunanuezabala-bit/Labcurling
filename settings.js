@@ -1,10 +1,10 @@
 // S25 Ajustes: espacio, copias de seguridad y autoría.
-import { storageInfo } from '../db.js';
-import { esc, toast, fmtBytes, shareFile, confirmSheet, sheet, actions } from '../ui.js';
-import { icon } from '../icons.js';
-import { exportFull, exportDataOnly, restore, backupStatus } from '../backup.js';
+import { storageInfo } from './db.js';
+import { esc, toast, fmtBytes, shareFile, confirmSheet, sheet, actions } from './ui.js';
+import { icon } from './icons.js';
+import { exportFull, exportDataOnly, restore, backupStatus } from './backup.js';
 
-export const APP_VERSION = '2.0.0';
+export const APP_VERSION = '2.0.1';
 const stamp = () => new Date().toISOString().slice(0, 10);
 
 // Copia completa (o de un deportista) con barra de progreso y botón para guardarla/compartirla.

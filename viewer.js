@@ -1,13 +1,13 @@
 // S11 Reproductor + S12 Dibujo + S14 Grabar comentario de voz.
-import { videos, athletes, annotations, calibrations, markers, voiceovers, notes, meta } from '../db.js';
-import { Player, mountControls, PHASES, phaseName } from '../player.js';
-import { DrawController, TOOLS, COLORS, WEIGHTS } from '../draw.js';
-import { VoiceoverRecorder } from '../voiceover.js';
-import { esc, toast, actions, fieldSheet, sheet, confirmSheet, fmtShort, fmtDur, emptyState } from '../ui.js';
+import { videos, athletes, annotations, calibrations, markers, voiceovers, notes, meta } from './db.js';
+import { Player, mountControls, PHASES, phaseName } from './player.js';
+import { DrawController, TOOLS, COLORS, WEIGHTS } from './draw.js';
+import { VoiceoverRecorder } from './voiceover.js';
+import { esc, toast, actions, fieldSheet, sheet, confirmSheet, fmtShort, fmtDur, emptyState } from './ui.js';
 import { mountNotes } from './notes.js';
 import { mountAi } from './ai.js';
-import { icon } from '../icons.js';
-import { editVideo, exportFlow, videoName } from '../actions.js';
+import { icon } from './icons.js';
+import { editVideo, exportFlow, videoName } from './actions.js';
 
 const prefs = (() => { try { return JSON.parse(localStorage.getItem('draw-prefs')) || {}; } catch (e) { return {}; } })();
 const savePrefs = () => { try { localStorage.setItem('draw-prefs', JSON.stringify(prefs)); } catch (e) {} };

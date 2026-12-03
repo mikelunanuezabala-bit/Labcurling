@@ -1,6 +1,6 @@
 // Exporta a MP4 un vídeo con sus dibujos, o un comentario de voz completo (vídeo + dibujos + voz).
 // Usa WebCodecs (codificador del propio navegador) y mp4-muxer (licencia MIT, en vendor/).
-import { Muxer, ArrayBufferTarget } from '../vendor/mp4-muxer.mjs';
+import { Muxer, ArrayBufferTarget } from './mp4-muxer.mjs';
 import { renderAll } from './draw.js';
 import { stateAt } from './voiceover.js';
 import { makeVideoEl } from './media.js';

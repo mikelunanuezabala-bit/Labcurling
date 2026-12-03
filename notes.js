@@ -1,7 +1,7 @@
 // Notas: se guardan solas mientras escribes (sin botón de guardar).
-import { notes } from '../db.js';
-import { esc, toast, fieldSheet, actions } from '../ui.js';
-import { icon } from '../icons.js';
+import { notes } from './db.js';
+import { esc, toast, fieldSheet, actions } from './ui.js';
+import { icon } from './icons.js';
 
 // Cuadro de texto con guardado automático. save(text) devuelve una promesa.
 // draftKey: cada letra se copia al instante en localStorage (sobrevive a recargas o cierres bruscos);

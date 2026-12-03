@@ -1,11 +1,11 @@
 // S01 Inicio: deportistas y modelos.
-import { athletes, videos, storageInfo } from '../db.js';
-import { esc, initials, fmtShort, emptyState, fieldSheet, toast } from '../ui.js';
-import { icon } from '../icons.js';
+import { athletes, videos, storageInfo } from './db.js';
+import { esc, initials, fmtShort, emptyState, fieldSheet, toast } from './ui.js';
+import { icon } from './icons.js';
 import { gridHtml } from './grid.js';
-import { importVideos } from '../actions.js';
-import { backupStatus } from '../backup.js';
-import { matchesBody, newMatch } from './match.js';
+import { importVideos } from './actions.js';
+import { backupStatus } from './backup.js';
+import { matchesBody, newMatch } from './pantalla-partido.js';
 
 export async function athleteForm(a = {}) {
   return fieldSheet(a.id ? 'Editar deportista' : 'Nuevo deportista', [
@@ -45,7 +45,7 @@ export async function renderHome(tab) {
     }
     root.innerHTML = `
       <header class="header">
-        <img class="brand__icon" src="img/icon-192.png" alt=""><h1 class="t-display header__title brand"><span class="brand__lab">Lab</span> Curling</h1>
+        <img class="brand__icon" src="icon-192.png" alt=""><h1 class="t-display header__title brand"><span class="brand__lab">Lab</span> Curling</h1>
         <a class="ibtn" href="#/papelera" aria-label="Papelera">${icon('trash-2')}</a>
         <a class="ibtn" href="#/ajustes" aria-label="Ajustes">${icon('settings')}</a>
       </header>

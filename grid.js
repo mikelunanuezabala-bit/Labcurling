@@ -1,6 +1,6 @@
 // Rejilla de vídeos agrupada por día, con selección múltiple. La usan deportista, modelos y papelera.
-import { esc, fmtDay, fmtDur, fmtShort } from '../ui.js';
-import { icon } from '../icons.js';
+import { esc, fmtDay, fmtDur, fmtShort } from './ui.js';
+import { icon } from './icons.js';
 
 const thumbUrls = new Map();
 export function thumbUrl(v) {

@@ -1,11 +1,11 @@
 // Arranque y navegación por rutas (#/...). Cada pantalla devuelve una función de limpieza.
-import { renderHome } from './screens/home.js';
-import { renderAthlete, renderTrash } from './screens/library.js';
-import { renderViewer } from './screens/viewer.js';
-import { renderCompare } from './screens/compare.js';
-import { renderVoiceover } from './screens/vo.js';
-import { renderSettings } from './screens/settings.js';
-import { renderMatch } from './screens/match.js';
+import { renderHome } from './home.js';
+import { renderAthlete, renderTrash } from './library.js';
+import { renderViewer } from './viewer.js';
+import { renderCompare } from './compare.js';
+import { renderVoiceover } from './vo.js';
+import { renderSettings } from './settings.js';
+import { renderMatch } from './pantalla-partido.js';
 import { toast } from './ui.js';
 
 const routes = [

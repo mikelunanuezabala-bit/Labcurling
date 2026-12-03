@@ -1,10 +1,10 @@
 // Reproducir un comentario de voz guardado (vídeo + dibujos + voz, recreados en la app).
-import { videos, voiceovers, calibrations, athletes } from '../db.js';
-import { Player } from '../player.js';
-import { VoiceoverPlayback } from '../voiceover.js';
-import { esc, toast, confirmSheet, emptyState, fmtShort, fmtTime } from '../ui.js';
-import { icon } from '../icons.js';
-import { exportFlow, videoName } from '../actions.js';
+import { videos, voiceovers, calibrations, athletes } from './db.js';
+import { Player } from './player.js';
+import { VoiceoverPlayback } from './voiceover.js';
+import { esc, toast, confirmSheet, emptyState, fmtShort, fmtTime } from './ui.js';
+import { icon } from './icons.js';
+import { exportFlow, videoName } from './actions.js';
 
 export async function renderVoiceover(id) {
   const root = document.getElementById('app');

@@ -12,9 +12,11 @@ Funciona en el navegador del móvil o del ordenador, sin cuentas y sin pagar nad
 
 ## Publicarla (una vez)
 
-1. En GitHub, **en la misma cuenta que Stats Curling** (así las dos apps comparten datos en el móvil), crea un repositorio nuevo, por ejemplo `LAB-CURLING`, público (GitHub Pages gratis lo exige; el código se ve, tus vídeos no).
-2. **Add file → Upload files** y arrastra **todo lo que hay dentro** de esta carpeta: `index.html`, `sw.js`, `manifest.webmanifest`, `LEEME.md` y las carpetas `css`, `js`, `img` y `vendor` (con `vendor/mediapipe` y su subcarpeta `wasm`). `index.html` tiene que quedar en la raíz. Pulsa **Commit changes**. Ningún archivo pasa de 25 MB.
-3. **Settings → Pages → Branch: main / (root) → Save**. En 1–2 minutos estará en `https://TU-USUARIO.github.io/LAB-CURLING/`.
+Todos los archivos van **sueltos en una sola carpeta**, sin subcarpetas: así se pueden subir también desde la tableta o el móvil.
+
+1. En GitHub, **en la misma cuenta que Stats Curling** (así las dos apps comparten datos en el móvil), crea un repositorio, por ejemplo `Labcurling`, público (GitHub Pages gratis lo exige; el código se ve, tus vídeos no).
+2. Descomprime el zip. En el repositorio: **Add file → Upload files**, selecciona **todos los archivos** de la carpeta (son 45) y pulsa **Commit changes**. Ningún archivo pasa de 25 MB.
+3. **Settings → Pages → Branch: main / (root) → Save**. En 1–2 minutos estará en `https://TU-USUARIO.github.io/Labcurling/`.
 
 Si ya tenías publicada la versión anterior en esa misma cuenta, tus deportistas, vídeos y análisis siguen ahí: los datos pertenecen a la cuenta, no al nombre del repositorio. Ábrela en el mismo navegador.
 
@@ -26,7 +28,7 @@ Si ya tenías publicada la versión anterior en esa misma cuenta, tus deportista
 
 ## Actualizarla
 
-Sube los archivos nuevos encima de los viejos (Add file → Upload files, arrastrando todo) y pulsa Commit changes. La app descarga la versión nueva sola y avisa con «Actualizar». **Tus datos no se tocan.**
+Sube los archivos nuevos encima de los viejos (Add file → Upload files, seleccionando todos) y pulsa Commit changes. La app descarga la versión nueva sola y avisa con «Actualizar». **Tus datos no se tocan.**
 
 ## Dónde colocar el móvil
 
@@ -57,7 +59,6 @@ En cada vídeo, debajo de los controles, está **Análisis con IA**:
 
 Todo se calcula **dentro del móvil**: el vídeo no se sube a ningún sitio. La primera vez descarga el motor de IA del cuerpo (unos 24 MB, mejor con wifi) y después funciona sin conexión. El seguimiento de la piedra no descarga nada. Todo entra en las copias de seguridad.
 
-Al subir la versión 1.4 a GitHub, sube también la carpeta nueva `vendor/mediapipe` (con su subcarpeta `wasm`). Ningún archivo pasa de 25 MB, así que se puede subir desde la web.
 
 ## Partido
 
@@ -110,4 +111,4 @@ Si borras la app o cambias de móvil, solo recuperas lo que esté en una copia.
 
 ## Licencias de terceros
 
-Iconos Lucide (ISC, `vendor/LICENSE-lucide.txt`), mp4-muxer (MIT, `vendor/LICENSE-mp4-muxer.txt`), MediaPipe Pose de Google (Apache 2.0, `vendor/mediapipe/LICENCIA.txt`; desactivado su envío de estadísticas).
+Iconos Lucide (ISC, `LICENSE-lucide.txt`), mp4-muxer (MIT, `LICENSE-mp4-muxer.txt`), MediaPipe Pose de Google (Apache 2.0, `LICENCIA-mediapipe.txt`; desactivado su envío de estadísticas).

@@ -2,7 +2,7 @@
 // Todo se calcula en el propio dispositivo: el vídeo nunca sale del móvil.
 // Los archivos del motor (unos 24 MB) se descargan la primera vez que se usa y quedan guardados para usar sin conexión.
 
-const BASE = new URL('../vendor/mediapipe/', import.meta.url).href;
+const BASE = new URL('./', import.meta.url).href;
 export const MODEL = 'pose_landmarker_full';
 export const VIS_OK = 0.5;              // por debajo, el punto se considera dudoso
 const MAX_SIDE = 640;                   // tamaño de análisis (más grande no mejora y es más lento)
@@ -47,7 +47,7 @@ export function loadEngine(onStatus) {
   enginePromise = (async () => {
     onStatus?.('Preparando la IA (la primera vez descarga unos 24 MB)…');
     const vision = await import(BASE + 'vision_bundle.mjs');
-    const fileset = await vision.FilesetResolver.forVisionTasks(BASE + 'wasm');
+    const fileset = await vision.FilesetResolver.forVisionTasks(BASE.replace(/\/$/, ''));
     const make = delegate => vision.PoseLandmarker.createFromOptions(fileset, {
       baseOptions: { modelAssetPath: BASE + MODEL + '.task', delegate },
       runningMode: 'VIDEO', numPoses: 1,
@@ -66,7 +66,7 @@ export function loadMultiEngine(onStatus) {
   multiPromise = (async () => {
     onStatus?.('Preparando la IA (la primera vez descarga unos 24 MB)…');
     const vision = await import(BASE + 'vision_bundle.mjs');
-    const fileset = await vision.FilesetResolver.forVisionTasks(BASE + 'wasm');
+    const fileset = await vision.FilesetResolver.forVisionTasks(BASE.replace(/\/$/, ''));
     const make = delegate => vision.PoseLandmarker.createFromOptions(fileset, {
       baseOptions: { modelAssetPath: BASE + MODEL + '.task', delegate },
       runningMode: 'VIDEO', numPoses: 5, minPoseDetectionConfidence: 0.4, minPosePresenceConfidence: 0.4, minTrackingConfidence: 0.4

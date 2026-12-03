@@ -1,9 +1,9 @@
 // S03 Biblioteca del deportista y S08 Papelera.
-import { athletes, videos } from '../db.js';
-import { esc, emptyState, toast, actions, confirmSheet } from '../ui.js';
-import { icon } from '../icons.js';
+import { athletes, videos } from './db.js';
+import { esc, emptyState, toast, actions, confirmSheet } from './ui.js';
+import { icon } from './icons.js';
 import { gridHtml } from './grid.js';
-import { importVideos } from '../actions.js';
+import { importVideos } from './actions.js';
 import { athleteForm } from './home.js';
 import { mountAthleteNotes } from './notes.js';
 import { backupFlow } from './settings.js';

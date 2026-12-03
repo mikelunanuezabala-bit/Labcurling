@@ -1,10 +1,10 @@
 // Panel «Análisis con IA» del visor: esqueleto automático, ángulos, piedra, gráfica, marcas automáticas,
 // corrección de puntos y ángulo guiado.
-import { poses, stones } from '../db.js';
-import { MODES, METRICS, analyzeVideo, indexAt, pointsAt, measure, series, stats, fmtMetric, describe, drawPose, KEY_POINTS, POINT_NAMES, VIS_OK } from '../pose.js';
-import { trackStone, stoneIndexAt, stoneAt, stoneStats, stoneSpeeds, stoneDeviation, stoneForward, detectDrive, detectRelease, drawStone, STONE_CM, STONE_KH } from '../stone.js';
-import { esc, toast, actions, confirmSheet } from '../ui.js';
-import { icon } from '../icons.js';
+import { poses, stones } from './db.js';
+import { MODES, METRICS, analyzeVideo, indexAt, pointsAt, measure, series, stats, fmtMetric, describe, drawPose, KEY_POINTS, POINT_NAMES, VIS_OK } from './pose.js';
+import { trackStone, stoneIndexAt, stoneAt, stoneStats, stoneSpeeds, stoneDeviation, stoneForward, detectDrive, detectRelease, drawStone, STONE_CM, STONE_KH } from './stone.js';
+import { esc, toast, actions, confirmSheet } from './ui.js';
+import { icon } from './icons.js';
 
 const pref = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
 const setPref = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
