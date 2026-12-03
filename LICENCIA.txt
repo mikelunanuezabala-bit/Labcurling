@@ -1,0 +1,4 @@
+MediaPipe Tasks Vision 1.2.3 (paquete npm @mediapipe/tasks-vision) y modelo Pose Landmarker (full, float16).
+Copyright Google LLC. Licencia Apache 2.0: https://www.apache.org/licenses/LICENSE-2.0
+Modelo: https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker
+Único cambio en vision_bundle.mjs: desactivado el envío de estadísticas de uso a odml.pa.googleapis.com. Todo el análisis se hace en el dispositivo: ningún vídeo sale del móvil.

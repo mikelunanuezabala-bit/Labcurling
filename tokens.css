@@ -1,0 +1,108 @@
+/* Generado desde tokens.json. No editar a mano: cambia tokens.json y vuelve a generar. */
+/* Lab Curling: paleta de la familia Stats Curling. Tipografía del sistema. */
+
+:root {
+  --c-bg: #f4f6f8;
+  --c-card: #FFFFFF;
+  --c-surface: #e8f0fe;
+  --c-border: #d7dde5;
+  --c-border-input: #8a96a6;
+  --c-text: #1b2430;
+  --c-text-muted: #5f6a7a;
+  --c-accent: #1f6feb;
+  --c-accent-strong: #1a5ccc;
+  --c-link: #1a5ccc;
+  --c-on-accent: #FFFFFF;
+  --c-highlight: #FFD618;
+  --c-on-highlight: #1A1F26;
+  --c-info: #2CA5DE;
+  --c-danger: #c62828;
+  --c-success: #1e7a3a;
+  --c-focus: #1a5ccc;
+  --lc-azul: #007BC1;
+  --lc-amarillo: #FFD618;
+  --lc-rojo: #E63323;
+  --lc-azul-claro: #2CA5DE;
+  --stats-azul: #1f6feb;
+  --stats-fondo: #f4f6f8;
+  --stats-noche: #10151c;
+  --draw-rojo: #E63323;
+  --draw-amarillo: #FFD618;
+  --draw-azul: #2CA5DE;
+  --draw-blanco: #FFFFFF;
+  --draw-negro: #0F141A;
+  --draw-verde: #4CC38A;
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --fs-xs: 12px;
+  --lh-xs: 16px;
+  --fw-xs: 500;
+  --fs-sm: 14px;
+  --lh-sm: 20px;
+  --fw-sm: 500;
+  --fs-base: 16px;
+  --lh-base: 24px;
+  --fw-base: 400;
+  --fs-lg: 20px;
+  --lh-lg: 26px;
+  --fw-lg: 700;
+  --fs-xl: 24px;
+  --lh-xl: 30px;
+  --fw-xl: 700;
+  --fs-display: 22px;
+  --lh-display: 28px;
+  --fw-display: 700;
+  --fs-metric: 28px;
+  --lh-metric: 32px;
+  --fw-metric: 700;
+  --sp-0: 0px;
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --sp-7: 48px;
+  --sp-8: 64px;
+  --size-touch-min: 48px;
+  --size-header: 56px;
+  --size-toolbar: 64px;
+  --size-thumb: 104px;
+  --size-content-max: 720px;
+  --r-sm: 8px;
+  --r-md: 10px;
+  --r-lg: 12px;
+  --r-pill: 999px;
+  --shadow-card: 0 1px 2px rgba(15,20,26,.06), 0 1px 3px rgba(15,20,26,.10);
+  --shadow-pop: 0 12px 32px rgba(15,20,26,.24);
+  --motion-fast: 120ms;
+  --motion-base: 200ms;
+  --motion-ease: cubic-bezier(.2,.8,.2,1);
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --c-bg: #10151c;
+  --c-card: #1a212b;
+  --c-surface: #1a212b;
+  --c-surface-2: #1d3252;
+  --c-border: #2c3644;
+  --c-border-input: #6f7d8e;
+  --c-text: #e8edf3;
+  --c-text-muted: #8d99a8;
+  --c-accent: #5b9dff;
+  --c-accent-strong: #8cbaff;
+  --c-link: #8cbaff;
+  --c-on-accent: #0b1220;
+  --c-highlight: #FFD618;
+  --c-on-highlight: #1A1F26;
+  --c-danger: #ff6b6b;
+  --c-success: #4cc26a;
+  --c-focus: #FFD618;
+  color-scheme: dark;
+  --shadow-pop: 0 12px 32px rgba(0,0,0,.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --motion-fast: 0ms; --motion-base: 0ms; }
+}
