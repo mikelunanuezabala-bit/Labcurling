@@ -1,10 +1,10 @@
 // Service worker: guarda la app para que funcione sin conexión (en la pista, sin cobertura).
 // Al cambiar archivos, sube VERSION para que los móviles descarguen la versión nueva.
-const VERSION = 'lab-v2.0.1';
+const VERSION = 'lab-v2.1.0';
 // El motor de IA (unos 24 MB) no se descarga al instalar: se guarda la primera vez que se usa,
 // en una caché aparte que no se borra al actualizar la app.
 const AI_CACHE = 'ia-motor-v1';
-const FILES = ["./", "./actions.js", "./ai.js", "./app.css", "./app.js", "./backup.js", "./compare.js", "./components.css", "./db.js", "./draw.js", "./export.js", "./favicon-32.png", "./grid.js", "./home.js", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./icons.js", "./index.html", "./library.js", "./manifest.webmanifest", "./match.js", "./media.js", "./mp4-muxer.mjs", "./notes.js", "./pantalla-partido.js", "./player.js", "./pose.js", "./settings.js", "./statslink.js", "./stone.js", "./tokens.css", "./ui.js", "./viewer.js", "./vo.js", "./voiceover.js", "./zip.js"];
+const FILES = ["./", "./actions.js", "./ai.js", "./app.css", "./app.js", "./backup.js", "./compare.js", "./components.css", "./db.js", "./draw.js", "./export.js", "./favicon-32.png", "./grid.js", "./home.js", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./icons.js", "./index.html", "./library.js", "./manifest.webmanifest", "./match.js", "./media.js", "./mp4-muxer.mjs", "./notes.js", "./pantalla-partido.js", "./pantalla-piedra.js", "./piedra.js", "./player.js", "./pose.js", "./settings.js", "./statslink.js", "./stone.js", "./tokens.css", "./ui.js", "./viewer.js", "./vo.js", "./voiceover.js", "./zip.js"];
 
 self.addEventListener('install', e => {
   // La versión nueva se activa en cuanto se descarga (la app avisa para recargar).

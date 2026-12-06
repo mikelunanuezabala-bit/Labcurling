@@ -267,3 +267,6 @@ html[data-theme="dark"] .copybar { background: #1a212b; border-color: #2c3644; c
 .sections a[aria-current="page"] { border-color: var(--c-accent); background: var(--c-surface); box-shadow: inset 0 -3px 0 var(--c-accent); }
 .sections a[aria-current="page"] svg { color: var(--c-accent); }
 .section-lead { margin: var(--sp-2) var(--sp-4) 0; }
+
+/* Piedra y barrido: pista vista desde arriba */
+.pz-top { display: flex; flex-direction: column; align-items: center; }

@@ -2,10 +2,10 @@
 // así los dibujos encajan en vertical, en horizontal y al exportar.
 
 export const TOOLS = [
-  { id: 'line', label: 'Línea', icon: 'move-diagonal' },
+  { id: 'line', label: 'Línea', icon: 'segmento' },
   { id: 'arrow', label: 'Flecha', icon: 'arrow-up-right' },
   { id: 'angle', label: 'Ángulo', icon: 'drafting-compass' },
-  { id: 'degree', label: 'Grados respecto a la horizontal', icon: 'slash' },
+  { id: 'degree', label: 'Grados respecto a la horizontal', icon: 'inclinacion' },
   { id: 'circle', label: 'Círculo', icon: 'circle' },
   { id: 'box', label: 'Caja', icon: 'square' },
   { id: 'free', label: 'A mano', icon: 'pen-line' },

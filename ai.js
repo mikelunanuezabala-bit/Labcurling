@@ -364,7 +364,7 @@ export function mountAi(host, ctx) {
   const startSeed = () => begin('seed', 'Seguir la piedra: toca el centro de la piedra y, sin soltar, arrastra hasta su borde.');
   const startStoneFix = () => tr && begin('stonefix', 'Corregir piedra: arrastra la piedra a su sitio en este fotograma. La app vuelve a seguirla desde aquí.');
   async function startGuided() {
-    const r = await actions('Ángulo guiado: ¿qué quieres medir?', GUIDED.map(g => ({ id: g.id, label: `${g.label} (${g.steps.join(' · ')})`, icon: g.degree ? 'slash' : 'drafting-compass' })));
+    const r = await actions('Ángulo guiado: ¿qué quieres medir?', GUIDED.map(g => ({ id: g.id, label: `${g.label} (${g.steps.join(' · ')})`, icon: g.degree ? 'inclinacion' : 'drafting-compass' })));
     if (!r) return;
     guided = null;
     begin('guided', '');

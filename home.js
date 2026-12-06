@@ -51,10 +51,10 @@ export async function renderHome(tab) {
       </header>
       <nav class="sections" aria-label="Secciones">
         <a href="#/" aria-current="${bio ? 'page' : 'false'}">${icon('person-standing')}<span>Biomecánica</span></a>
-        <a href="#/piedra" aria-current="${tab === 'stone' ? 'page' : 'false'}">${icon('circle')}<span>Piedra</span></a>
+        <a href="#/piedra" aria-current="${tab === 'stone' ? 'page' : 'false'}">${icon('circle')}<span>Piedra y barrido</span></a>
         <a href="#/partidos" aria-current="${tab === 'matches' ? 'page' : 'false'}">${icon('flag')}<span>Partido</span></a>
       </nav>
-      <p class="t-xs t-muted section-lead">${{ athletes: 'Entrenamiento · técnica de la salida: hack, deslizamiento y liberación.', models: 'Entrenamiento · técnica de la salida: hack, deslizamiento y liberación.', stone: 'Entrenamiento · viaje de la piedra con cámara fija: trayectoria, fuerza y rotación.', matches: 'Partido · tiro completo: fuerza, barrido y escobas, enlazado con Stats Curling.' }[tab]}</p>
+      <p class="t-xs t-muted section-lead">${{ athletes: 'Entrenamiento · técnica de la salida: hack, deslizamiento y liberación.', models: 'Entrenamiento · técnica de la salida: hack, deslizamiento y liberación.', stone: 'Entrenamiento · cámara en el hack contrario: distancia a la línea central, hog a hog, fuerza, vueltas y barrido.', matches: 'Partido · tiro completo: fuerza, barrido y escobas, enlazado con Stats Curling.' }[tab]}</p>
       ${bio ? `<div class="pad pad--tight">
         <div class="seg" role="tablist" aria-label="Biomecánica">
           <a role="tab" href="#/" aria-selected="${tab === 'athletes'}">Deportistas</a>

@@ -3,7 +3,7 @@
 App de análisis de curling por vídeo, hermana de Stats Curling. Tres secciones:
 
 - **Biomecánica** (entrenamiento): la técnica de la salida (hack, deslizamiento y liberación). Deportistas, modelos, visor fotograma a fotograma, dibujos y ángulos, comparación, comentarios de voz y análisis con IA del cuerpo.
-- **Piedra** (entrenamiento): el viaje de la piedra con cámara fija. Trayectoria vista desde arriba, fuerza (velocidad), back line a hog, hog a hog, dónde se para y vueltas con una tira de color.
+- **Piedra y barrido** (entrenamiento): la cámara siempre en el hack contrario. Distancia a la línea central en todo momento (la parábola), hog a hog, fuerza (velocidad), dónde se para, vueltas con una tira amarilla y, si hay barredores, el barrido.
 - **Partido** (enlazado con Stats Curling): el tiro completo. Fuerza (hog a hog, back line a hog), frecuencia de barrido, escobas y barredores, y cada tiro vinculado a su tiro de Stats Curling.
 
 Funciona en el navegador del móvil o del ordenador, sin cuentas y sin pagar nada. Todo se guarda en el propio dispositivo y ningún vídeo sale de él.
@@ -36,8 +36,7 @@ Sube los archivos nuevos encima de los viejos (Add file → Upload files, selecc
 |---|---|---|
 | Biomecánica | De lado, a la altura de la cadera | Ángulos de rodillas, tronco y brazo |
 | Biomecánica | De frente o desde detrás del hack | Alineación de hombros, cadera, mano y cabeza |
-| Piedra | Fija y en alto, **detrás de la casa del lanzador** (que se vean la back line y la hog) | Back line a hog, fuerza en el hog, trayectoria, vueltas |
-| Piedra | Fija y en alto, **detrás de la casa de destino** | Fuerza al llegar, trayectoria, dónde se para |
+| Piedra y barrido | **En el hack contrario, sobre la línea central**, mirando hacia quien lanza; mejor a 1,5–2 m de altura y protegida de las piedras. 4K, lente normal (1x), en horizontal y sin tocar el zoom | Distancia a la línea central, hog a hog, fuerza, dónde se para, vueltas y barrido |
 | Partido | Fija en un soporte (mejor) o retransmisión | Hog a hog, back line a hog (si está calibrada en la casa del lanzador), barrido, escobas |
 
 ## Biomecánica: análisis con IA
@@ -81,18 +80,40 @@ En Inicio, sección **Partido** → **Nuevo partido**: nombre, lugar, calle, fec
 
 En la ficha de un tiro, **Vincular con Stats Curling** muestra los tiros del partido abierto en Stats Curling; eliges el que corresponde y Lab Curling copia sus datos (end, piedra, equipo, jugador, tipo, rotación, puntuación). Desde ese momento Stats Curling ve la fuerza y el barrido de ese tiro: aparecen en su lista de tiros (🔬 Lab Curling) y en columnas nuevas de su Excel. Para que funcione, las dos apps tienen que estar en la misma cuenta de GitHub y abrirse en el mismo navegador del móvil. Hay que subir también la versión nueva de Stats Curling que va aparte.
 
-## Piedra
+## Piedra y barrido
 
-En Inicio, sección **Piedra** → **Nueva sesión**: nombre, lugar, calle, fecha y, si quieres contar vueltas, el color de la **tira** pegada al granito (verde, naranja o rosa fluorescente; que no haya ese color en la pista ni en el asa).
+La cámara va **siempre en el mismo sitio**: en el hack contrario, sobre la línea central, mirando hacia quien lanza. Como las medidas de la pista son oficiales, la app convierte cada punto del vídeo en metros de pista.
 
-1. **Calibrar la calle** tocando 4 puntos (como en Partido).
-2. **Nuevo lanzamiento:** al empezar a moverse la piedra, tócala y arrastra hasta su borde.
-3. **Ficha:** back line a hog, fuerza en el hog, fuerza máxima, fuerza en el tiempo, trayectoria vista desde arriba, dónde se para (cámara en la casa de destino) y **vueltas**: las completas que se ven, las vueltas por segundo y la estimación en todo el tramo y entre las líneas de hog.
-4. **Datos:** deportista que lanza (de los de Biomecánica), tipo de tiro y rotación con los desplegables de Stats Curling.
+En Inicio, sección **Piedra y barrido** → **Nueva sesión**: nombre, lugar, calle y fecha. Después eliges el vídeo.
 
-Comprobado con vídeos de prueba con la verdad conocida: back line a hog con menos de 0,25 s de error, fuerza en el hog con menos del 10 % y las vueltas exactas. Una tira de color en la piedra vale para entrenar; en competición no estará permitida.
+1. **Calibrar pista** (una vez por vídeo): tocas 6 puntos que se ven siempre desde el hack: los bordes izquierdo y derecho de la casa cercana sobre su línea de tee, el cruce de la línea central con las dos hog, y los bordes izquierdo y derecho de la casa lejana sobre su línea de tee. Mantén el dedo: sale una **lupa** con una cruz para ajustar el punto; al soltar, queda puesto. **Deshacer punto** quita el último. La app dibuja encima las casas (azul) y las hog (rojo): si coinciden con las de la pista, está bien.
+2. **Nuevo lanzamiento:** ve al momento en que se suelta la piedra, pulsa **Nuevo lanzamiento** y elige:
+   - **Sin barredores:** cuenta las vueltas con la **tira amarilla** ancha pegada en la banda de golpeo (el lateral de la piedra, no la running band de abajo).
+   - **Con barredores:** las escobas tapan la tira, así que mide el barrido.
+   Después mantén el dedo sobre el centro del granito (no el asa), ajusta con la lupa y suelta. El tamaño de la piedra lo pone la app. La sigue sola hasta que se para, sale de la imagen o pasa la back line. **Terminar aquí** corta cuando quieras y guarda lo hecho.
+3. **Zoom que sigue a la piedra:** con un lanzamiento elegido, el vídeo se amplía sobre la piedra cuando está lejos y va abriendo el plano al acercarse. Es un zoom sobre la grabación en 4K, así que las medidas no cambian. El vídeo que descargas sale igual.
+4. **Ficha** (izquierda y derecha siempre vistas desde quien lanza):
+   - Al soltarla: distancia a la línea central y metros antes de la hog.
+   - Hog a hog y fuerza media; fuerza y distancia a la central en cada hog.
+   - Dónde se para (distancia al botón, dentro o fuera de la casa, lado), tiempo de la hog a la parada y **curva**, con el giro que corresponde a esa curva (se propone en Datos; cámbialo si no es el bueno).
+   - Sin barredores: **vueltas de hog a hog**, **vueltas de la hog hasta que se para** y **velocidad de giro** (vueltas por segundo). Si la tira no se ve en algún tramo, la cifra es una estimación con el ritmo medido y lo indica.
+   - Con barredores: para cada barredor, frecuencia media y máxima, número de barridos, segundos barriendo y en qué tramo de la pista; barridos en total; dónde va cada escoba respecto a la piedra (orientativo). **Barredores (IA)** mide la inclinación del tronco y el ángulo del palo.
+   - Gráficas: la pista entera vista desde arriba con la parábola ampliada al lado, la fuerza en el tiempo y la tira amarilla o el barrido, con las hog marcadas.
+5. **Datos:** deportista que lanza (de los de Biomecánica), tipo de tiro, rotación y notas.
+6. **Exportar:** **Vídeo** del lanzamiento (con zoom, trayectoria, líneas y datos en directo) y **Exportar tabla** (CSV para Excel).
+7. **Corregir piedra:** si se pierde, ve a ese fotograma, pulsa **Corregir piedra**, tócala y la app sigue desde ahí.
 
-Precisión comprobada con un vídeo de prueba de cámara fija con la verdad conocida: velocidad en el hog con un error del 5 % y punto donde se para con unos 2 cm de error. Con vídeo real grabado a mano, el hog a hog salió 14,13 s frente a los 14,17 s medidos a mano fotograma a fotograma, y el barrido unos 4 ciclos/s, igual que contando las pasadas a mano. El análisis tarda más que el propio tiro (unas 3 o 4 veces su duración en el ordenador; en el móvil, según el modelo).
+Comprobado con vídeos de prueba de cámara en perspectiva real (1080p) y la verdad conocida:
+- Distancia a la línea central: error de 1–3 cm.
+- Hog a hog: error de menos de 0,1 s.
+- Fuerza en las hog: error del 2 al 5 %.
+- Punto donde se para: error de unos 2 cm.
+- Vueltas hog a hog y hog a parada: error de menos de 0,05.
+- Con barredores tapando la piedra: frecuencia de cada barredor exacta, hog a hog bien y barridos algo por debajo de los reales (cuando la piedra está muy lejos, las escobas casi no se distinguen).
+
+Falta comprobarlo con vídeos reales. Con la piedra lejos la tira se ve con pocos píxeles: cuanto más ancha, mejor. Una tira en la piedra vale para entrenar; en competición no estará permitida.
+
+Las sesiones de Piedra hechas con la versión anterior siguen abriéndose como antes (aparecen como «formato anterior»).
 
 Para partidos largos, mejor importar solo el trozo que quieras analizar: el vídeo se guarda dentro de la app y un partido entero en 4K ocupa muchos GB.
 

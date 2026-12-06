@@ -10,6 +10,7 @@ import { STONE_KH } from './stone.js';
 import { exportMp4, exportSupported } from './export.js';
 import { esc, toast, actions, confirmSheet, fieldSheet, sheet, shareFile, fmtShort, emptyState } from './ui.js';
 import { icon } from './icons.js';
+import { newPiedra, renderPiedra } from './pantalla-piedra.js';
 
 const CALLES = ['A', 'B', 'C', 'D', 'E', 'F'].map(c => ({ value: c, label: 'Calle ' + c }));
 const fmt = (n, d = 2) => (n == null || !isFinite(n) ? '—' : n.toFixed(d).replace('.', ','));
@@ -19,7 +20,7 @@ const CREDIT_CSV = '© 2026 Mikel Unanue. Todos los derechos reservados. Prohibi
 // ---------- Lista (pestaña Partidos de Inicio) ----------
 const TXT = {
   partido: { one: 'partido', New: 'Nuevo partido', empty: ['Análisis de partido', 'Importa el vídeo de un partido (mejor con el móvil fijo en un soporte). La app sigue cada piedra y mide la fuerza (hog a hog, back line–hog), el barrido y las escobas, y lo enlaza con Stats Curling.'], shot: 'Tiro', back: '#/partidos' },
-  piedra: { one: 'sesión', New: 'Nueva sesión', empty: ['Viaje de la piedra', 'Graba los lanzamientos con el móvil fijo en un soporte. La app calibra la calle y mide la trayectoria, la fuerza (velocidad), dónde se para y, con una tira de color en el granito, las vueltas de la piedra.'], shot: 'Lanzamiento', back: '#/piedra' }
+  piedra: { one: 'sesión', New: 'Nueva sesión', empty: ['Piedra y barrido', 'Graba los lanzamientos con el móvil en el hack contrario, sobre la línea central, en 4K y sin tocar el zoom. Pega una tira amarilla ancha en la banda de golpeo de la piedra. La app mide la distancia a la línea central, hog a hog, la fuerza, dónde se para, las vueltas y, si hay barredores, el barrido.'], shot: 'Lanzamiento', back: '#/piedra' }
 };
 const sectionOf = m => m.section || 'partido';
 
@@ -31,7 +32,7 @@ export async function matchesBody(section = 'partido') {
   return `<ul class="list" role="list">${list.map((m, i) => `<li><a class="row" href="#/p/${m.id}">
       <span class="avatar" aria-hidden="true">${icon('film')}</span>
       <span class="row__body"><span class="row__name">${esc(m.title || 'Partido')}</span><br>
-      <span class="t-sm t-muted">${[m.date ? fmtShort(m.date) : '', m.place, m.calle ? 'calle ' + m.calle : '', counts[i] === 1 ? '1 ' + T.shot.toLowerCase() : counts[i] + ' ' + T.shot.toLowerCase() + 's', section === 'partido' && m.fixed ? 'cámara fija' : '', m.tape ? 'tira ' + TAPES[m.tape].label.toLowerCase() : ''].filter(Boolean).map(esc).join(' · ')}</span></span>
+      <span class="t-sm t-muted">${[m.date ? fmtShort(m.date) : '', m.place, m.calle ? 'calle ' + m.calle : '', counts[i] === 1 ? '1 ' + T.shot.toLowerCase() : counts[i] + ' ' + T.shot.toLowerCase() + 's', section === 'partido' && m.fixed ? 'cámara fija' : '', section === 'piedra' ? (m.setup === 'hack' ? (m.calib6 ? 'pista calibrada' : 'sin calibrar') : 'formato anterior') : '', section !== 'piedra' && m.tape ? 'tira ' + (TAPES[m.tape]?.label || '').toLowerCase() : ''].filter(Boolean).map(esc).join(' · ')}</span></span>
       ${icon('chevron-right', 't-muted')}</a></li>`).join('')}</ul>
     <div class="pad"><button class="btn btn--primary btn--block" data-newmatch>${icon('upload')}${T.New}</button></div>`;
 }
@@ -48,6 +49,7 @@ const matchForm = (m = {}, section = sectionOf(m)) => fieldSheet(m.id ? (section
 ], { ok: m.id ? 'Guardar' : 'Elegir vídeo', validate: d => !d.title.trim() ? { title: section === 'piedra' ? 'Escribe un nombre para la sesión.' : 'Escribe un nombre para el partido.' } : null });
 
 export async function newMatch(section = 'partido') {
+  if (section === 'piedra') return newPiedra();
   const r = await matchForm({}, section);
   if (!r) return null;
   const [f] = await pickFiles({ multiple: false });
@@ -70,6 +72,7 @@ export async function renderMatch(id) {
   const root = document.getElementById('app');
   let m = await matches.get(id);
   if (!m) { root.innerHTML = emptyState('film', 'Este partido no existe', 'Puede que se haya borrado.', '<a class="btn btn--primary" href="#/partidos">Volver a Partidos</a>'); return; }
+  if (sectionOf(m) === 'piedra' && m.setup === 'hack') return renderPiedra(id);   // Piedra y barrido (cámara en el hack contrario)
   const v = await videos.get(m.video_id), blob = v && await videos.blob(v.id);
   const section = sectionOf(m), T = TXT[section], isStone = section === 'piedra';
   root.dataset.theme = 'dark'; document.documentElement.dataset.theme = 'dark';

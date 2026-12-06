@@ -142,7 +142,8 @@ export function findLines(img, cx, r) {
 export const TAPES = {
   verde: { label: 'Verde', h: [80, 165] },
   naranja: { label: 'Naranja', h: [12, 38] },
-  rosa: { label: 'Rosa o fucsia', h: [295, 345] }
+  rosa: { label: 'Rosa o fucsia', h: [295, 345] },
+  amarillo: { label: 'Amarilla', h: [38, 72] }
 };
 export function tapeFraction(img, cx, cy, r, tape) {
   const T = TAPES[tape]; if (!T) return 0;

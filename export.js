@@ -61,7 +61,7 @@ function seekTo(v, t) {
 }
 
 /**
- * opts: { blob, meta, anns, calib, overlay(ctx, o, t), start, end (s), rate (vídeo sencillo), vo + audioBlob (comentario), onProgress(0..1), signal }
+ * opts: { blob, meta, anns, calib, overlay(ctx, o, t), view(t) → {cx, cy, z} zoom virtual, start, end (s), rate (vídeo sencillo), vo + audioBlob (comentario), onProgress(0..1), signal }
  * Devuelve { blob, hasAudio }
  */
 export async function exportMp4(opts) {
@@ -111,9 +111,16 @@ export async function exportMp4(opts) {
       else { tv = t0 + tOut * (opts.rate || 1); anns = opts.anns || []; }
       tv = Math.min(Math.max(0, tv), srcDur - 0.001);
       if (Math.abs(tv - lastT) > 0.5 / srcFps) { await seekTo(v, tv); lastT = tv; }
-      ctx.drawImage(v, 0, 0, W, H);
-      opts.overlay?.(ctx, { rect, vw, vh, calib }, tv);   // esqueleto de la IA, si está visible
-      renderAll(ctx, anns, { rect, vw, vh, calib });
+      // zoom virtual (opcional): recorte del vídeo original que sigue a la piedra
+      const zv = opts.view?.(tv);
+      let R = rect;
+      if (zv && zv.z > 1.001) {
+        const sw = vw / zv.z, sh = vh / zv.z, sx = Math.min(vw - sw, Math.max(0, zv.cx * vw - sw / 2)), sy = Math.min(vh - sh, Math.max(0, zv.cy * vh - sh / 2));
+        ctx.drawImage(v, sx, sy, sw, sh, 0, 0, W, H);
+        R = { x: -sx * W / sw, y: -sy * H / sh, w: vw * W / sw, h: vh * H / sh };
+      } else ctx.drawImage(v, 0, 0, W, H);
+      opts.overlay?.(ctx, { rect: R, vw, vh, calib, out: { w: W, h: H } }, tv);   // esqueleto de la IA, si está visible
+      renderAll(ctx, anns, { rect: R, vw, vh, calib });
       // autoría
       const fs = Math.max(11, Math.round(H * 0.022));
       ctx.font = `600 ${fs}px system-ui, sans-serif`;

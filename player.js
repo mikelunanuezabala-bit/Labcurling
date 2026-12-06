@@ -21,7 +21,7 @@ export class Player extends Emitter {
     super();
     this.meta = meta;
     this.fps = meta.fps || 30;
-    this.anns = []; this.temp = []; this.draft = null; this.calib = null; this.markers = [];
+    this.anns = []; this.temp = []; this.draft = null; this.calib = null; this.markers = []; this.view = null;
     this.loop = false; this._dirty = true;
     this.overlays = [];   // capas extra (esqueleto de la IA): fn(ctx, o, t)
     this.url = URL.createObjectURL(blob);
@@ -49,7 +49,8 @@ export class Player extends Emitter {
     this._scrubSetup();
     const tick = () => {
       if (this._dead) return;
-      if (this._dirty || !this.video.paused) { this._draw(); this.emit('time', this.currentTime); this._dirty = false; }
+      // se limpia antes de dibujar: si alguien pide otro repintado durante 'time' (p. ej. el zoom virtual), no se pierde
+      if (this._dirty || !this.video.paused) { this._dirty = false; this._draw(); this.emit('time', this.currentTime); }
       this._raf = requestAnimationFrame(tick);
     };
     this._raf = requestAnimationFrame(tick);
@@ -61,7 +62,29 @@ export class Player extends Emitter {
   get frame() { return Math.floor(this.video.currentTime * this.fps + 1e-3); }
   get vw() { return this.video.videoWidth || this.meta.width || 16; }
   get vh() { return this.video.videoHeight || this.meta.height || 9; }
-  rect() { const b = this.stage.getBoundingClientRect(); return contentRect(b.width, b.height, this.vw, this.vh); }
+  // Rectángulo del vídeo en pantalla. Con zoom virtual (setView) es más grande que el escenario y está desplazado.
+  rect() {
+    const b = this.stage.getBoundingClientRect(), base = contentRect(b.width, b.height, this.vw, this.vh), V = this.view;
+    if (!V || !(V.z > 1.001)) return base;
+    const w = base.w * V.z, h = base.h * V.z;
+    const x = Math.min(base.x, Math.max(base.x + base.w - w, b.width / 2 - V.cx * w));
+    const y = Math.min(base.y, Math.max(base.y + base.h - h, b.height / 2 - V.cy * h));
+    return { x, y, w, h, base };
+  }
+  // Zoom virtual: v = { cx, cy (centro, 0–1 del vídeo), z (aumento ≥ 1) } o null para ver el vídeo entero.
+  setView(v) {
+    const same = (a, b) => (!a && !b) || (a && b && Math.abs(a.cx - b.cx) < 1e-4 && Math.abs(a.cy - b.cy) < 1e-4 && Math.abs(a.z - b.z) < 1e-3);
+    if (same(this.view, v)) return;
+    this.view = v && v.z > 1.001 ? { ...v } : null;
+    this._applyView(); this._dirty = true;
+  }
+  _applyView() {
+    const r = this.rect();
+    if (!r.base) { this.video.style.transform = ''; return; }
+    const z = r.w / r.base.w;
+    this.video.style.transformOrigin = '0 0';
+    this.video.style.transform = `translate(${r.x - z * r.base.x}px, ${r.y - z * r.base.y}px) scale(${z})`;
+  }
 
   play() { if (this.currentTime >= this.duration - 0.01) this.video.currentTime = 0; const p = this.video.play(); this._act('play'); return p?.catch?.(() => {}); }
   pause() { this.video.pause(); this._act('pause'); }
@@ -91,6 +114,7 @@ export class Player extends Emitter {
   _resize() {
     const b = this.stage.getBoundingClientRect(), d = devicePixelRatio || 1;
     this.canvas.width = Math.round(b.width * d); this.canvas.height = Math.round(b.height * d);
+    if (this.view) this._applyView();
     this._dirty = true;
   }
   _draw() {
