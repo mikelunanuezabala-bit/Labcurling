@@ -10,6 +10,17 @@ Funciona en el navegador del móvil o del ordenador, sin cuentas y sin pagar nad
 
 © 2026 Mikel Unanue. Todos los derechos reservados. Prohibido compartir esta aplicación, su enlace o sus documentos sin el consentimiento del autor.
 
+## Acceso con cuenta
+
+Igual que en Stats Curling: la primera vez se entra con Google o con correo y contraseña, o se pide acceso (nombre, club o federación y función, con el aviso de privacidad). La cuenta queda **pendiente** hasta que el administrador la aprueba.
+
+- **Es la misma cuenta y la misma aprobación que en Stats Curling** (mismo proyecto de Firebase). Quien ya está aprobado en Stats Curling entra aquí directamente, y si ya ha entrado en una de las dos apps en ese móvil, en la otra no tiene que volver a escribir nada.
+- Las solicitudes se aprueban, rechazan o desactivan en **Stats Curling → Usuarios (administrador)**. En Lab Curling, en **Ajustes → Cuenta**, el administrador tiene un botón que lleva allí.
+- Solo viaja la cuenta: los vídeos, análisis y datos se quedan en el dispositivo.
+- Después de la primera entrada aprobada, la app abre también sin internet.
+- **Cerrar sesión** está en **Ajustes → Cuenta**.
+- No hay que tocar nada en Firebase: la dirección de GitHub ya está autorizada porque es la misma que la de Stats Curling.
+
 ## Publicarla (una vez)
 
 Todos los archivos van **sueltos en una sola carpeta**, sin subcarpetas: así se pueden subir también desde la tableta o el móvil.
@@ -84,21 +95,23 @@ En la ficha de un tiro, **Vincular con Stats Curling** muestra los tiros del par
 
 La cámara va **siempre en el mismo sitio**: en el hack contrario, sobre la línea central, mirando hacia quien lanza. Como las medidas de la pista son oficiales, la app convierte cada punto del vídeo en metros de pista.
 
-En Inicio, sección **Piedra y barrido** → **Nueva sesión**: nombre, lugar, calle y fecha. Después eliges el vídeo.
+En Inicio, sección **Piedra y barrido** → **Nueva sesión**: nombre, lugar, calle y fecha. Después eliges **uno o varios vídeos** de lanzamientos (todos grabados sin mover la cámara).
 
-1. **Calibrar pista** (una vez por vídeo): tocas 6 puntos que se ven siempre desde el hack: los bordes izquierdo y derecho de la casa cercana sobre su línea de tee, el cruce de la línea central con las dos hog, y los bordes izquierdo y derecho de la casa lejana sobre su línea de tee. Mantén el dedo: sale una **lupa** con una cruz para ajustar el punto; al soltar, queda puesto. **Deshacer punto** quita el último. La app dibuja encima las casas (azul) y las hog (rojo): si coinciden con las de la pista, está bien.
+La sesión tiene **una sola calibración** para todos sus vídeos. Con **Vídeo de la sesión** cambias de vídeo; con **Añadir vídeos** sumas más lanzamientos a la misma sesión y calibración. Desde ⋮ puedes **Quitar** un vídeo. Si mueves la cámara, crea otra sesión (o calibra de nuevo).
+
+1. **Calibrar pista** (una vez por sesión, en cualquiera de sus vídeos): tocas 6 puntos que se ven siempre desde el hack: los bordes izquierdo y derecho de la casa cercana sobre su línea de tee, el cruce de la línea central con las dos hog, y los bordes izquierdo y derecho de la casa lejana sobre su línea de tee. Mantén el dedo: sale una **lupa** con una cruz para ajustar el punto; al soltar, queda puesto. **Deshacer punto** quita el último. La app dibuja encima las casas (azul) y las hog (rojo): si coinciden con las de la pista, está bien.
 2. **Nuevo lanzamiento:** ve al momento en que se suelta la piedra, pulsa **Nuevo lanzamiento** y elige:
    - **Sin barredores:** cuenta las vueltas con la **tira amarilla** ancha pegada en la banda de golpeo (el lateral de la piedra, no la running band de abajo).
    - **Con barredores:** las escobas tapan la tira, así que mide el barrido.
    Después mantén el dedo sobre el centro del granito (no el asa), ajusta con la lupa y suelta. El tamaño de la piedra lo pone la app. La sigue sola hasta que se para, sale de la imagen o pasa la back line. **Terminar aquí** corta cuando quieras y guarda lo hecho.
 3. **Zoom que sigue a la piedra:** con un lanzamiento elegido, el vídeo se amplía sobre la piedra cuando está lejos y va abriendo el plano al acercarse. Es un zoom sobre la grabación en 4K, así que las medidas no cambian. El vídeo que descargas sale igual.
-4. **Ficha** (izquierda y derecha siempre vistas desde quien lanza):
+4. **Ficha** (izquierda y derecha siempre como se ven en la cámara):
    - Al soltarla: distancia a la línea central y metros antes de la hog.
    - Hog a hog y fuerza media; fuerza y distancia a la central en cada hog.
    - Dónde se para (distancia al botón, dentro o fuera de la casa, lado), tiempo de la hog a la parada y **curva**, con el giro que corresponde a esa curva (se propone en Datos; cámbialo si no es el bueno).
    - Sin barredores: **vueltas de hog a hog**, **vueltas de la hog hasta que se para** y **velocidad de giro** (vueltas por segundo). Si la tira no se ve en algún tramo, la cifra es una estimación con el ritmo medido y lo indica.
    - Con barredores: para cada barredor, frecuencia media y máxima, número de barridos, segundos barriendo y en qué tramo de la pista; barridos en total; dónde va cada escoba respecto a la piedra (orientativo). **Barredores (IA)** mide la inclinación del tronco y el ángulo del palo.
-   - Gráficas: la pista entera vista desde arriba con la parábola ampliada al lado, la fuerza en el tiempo y la tira amarilla o el barrido, con las hog marcadas.
+   - Gráficas: la pista entera vista desde arriba con la misma orientación que la cámara (su casa abajo, quien lanza arriba) y la parábola ampliada al lado, la fuerza en el tiempo y la tira amarilla o el barrido, con las hog marcadas.
 5. **Datos:** deportista que lanza (de los de Biomecánica), tipo de tiro, rotación y notas.
 6. **Exportar:** **Vídeo** del lanzamiento (con zoom, trayectoria, líneas y datos en directo) y **Exportar tabla** (CSV para Excel).
 7. **Corregir piedra:** si se pierde, ve a ese fotograma, pulsa **Corregir piedra**, tócala y la app sigue desde ahí.

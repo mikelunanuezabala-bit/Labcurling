@@ -15,7 +15,7 @@ const fmt = (n, d = 2) => (n == null || !isFinite(n) ? '—' : n.toFixed(d).repl
 const fmtT = ms => fmt(ms / 1000, 2) + ' s';
 const CREDIT_CSV = '© 2026 Mikel Unanue. Todos los derechos reservados. Prohibido compartir esta aplicación, su enlace o sus documentos sin el consentimiento del autor.';
 const MODES = { piedra: 'Sin barredores', barrido: 'Con barredores' };
-const toBtn = cm => sideTxt(cm);          // «12 cm a la derecha» (vista desde quien lanza)
+const toBtn = cm => sideTxt(cm);          // «12 cm a la derecha» (como se ve en la cámara)
 const mFromHog = Y => Y - PISTA.HOG_FAR;  // metros por detrás de la hog lejana
 
 // ---------- Nueva sesión ----------
@@ -25,32 +25,63 @@ const sessionForm = (m = {}) => fieldSheet(m.id ? 'Datos de la sesión' : 'Nueva
   { name: 'calle', label: 'Calle', type: 'select', value: m.calle || 'A', options: CALLES },
   { name: 'date', label: 'Fecha', type: 'date', value: (m.date || new Date().toISOString()).slice(0, 10) }
 ], {
-  ok: m.id ? 'Guardar' : 'Elegir vídeo',
+  ok: m.id ? 'Guardar' : 'Elegir vídeos',
   validate: d => !d.title.trim() ? { title: 'Escribe un nombre para la sesión.' } : null
 });
+
+// Guarda vídeos de lanzamientos (todos con la misma cámara) y devuelve sus ids
+async function importVideos(files, title) {
+  const ids = [];
+  for (let k = 0; k < files.length; k++) {
+    const f = files[k];
+    toast(files.length > 1 ? `Preparando el vídeo ${k + 1} de ${files.length}…` : 'Preparando el vídeo…', { ms: 2500 });
+    try {
+      const info = await readVideo(f);
+      const v = await videos.create({ kind: 'partido', title: `${title} · ${f.name || 'vídeo ' + (k + 1)}`, fps: info.fps, duration_ms: info.duration_ms, width: info.width, height: info.height, thumb: info.thumb, size: f.size, source: 'imported' }, f);
+      ids.push(v.id);
+    } catch (e) {
+      console.error(e);
+      toast(e.name === 'QuotaExceededError' ? 'No hay espacio suficiente para más vídeos. Prueba con trozos más cortos.' : `El vídeo ${f.name || k + 1} no se puede abrir. Prueba con un .MP4 o .MOV.`, { type: 'error', ms: 7000 });
+      if (e.name === 'QuotaExceededError') break;
+    }
+  }
+  return ids;
+}
 
 export async function newPiedra() {
   const r = await sessionForm({});
   if (!r) return null;
-  const [f] = await pickFiles({ multiple: false });
-  if (!f) return null;
-  toast('Preparando el vídeo…', { ms: 2500 });
-  try {
-    const info = await readVideo(f);
-    const v = await videos.create({ kind: 'partido', title: r.title.trim(), fps: info.fps, duration_ms: info.duration_ms, width: info.width, height: info.height, thumb: info.thumb, size: f.size, source: 'imported' }, f);
-    return await matches.save({ section: 'piedra', setup: 'hack', title: r.title.trim(), place: r.place.trim(), calle: r.calle, date: r.date, fixed: true, tape: 'amarillo', video_id: v.id });
-  } catch (e) {
-    console.error(e);
-    toast(e.name === 'QuotaExceededError' ? 'No hay espacio suficiente para este vídeo. Prueba con un trozo más corto.' : 'Este vídeo no se puede abrir. Prueba con un .MP4 o .MOV.', { type: 'error', ms: 7000 });
-    return null;
-  }
+  const files = await pickFiles({ multiple: true });
+  if (!files?.length) return null;
+  const ids = await importVideos(files, r.title.trim());
+  if (!ids.length) return null;
+  return await matches.save({ section: 'piedra', setup: 'hack', title: r.title.trim(), place: r.place.trim(), calle: r.calle, date: r.date, fixed: true, tape: 'amarillo', video_id: ids[0], video_ids: ids });
 }
 
 // ---------- Pantalla de la sesión ----------
+// La sesión tiene una sola calibración (la cámara no se mueve) y uno o varios vídeos de lanzamientos.
+// Al cambiar de vídeo se vuelve a montar la pantalla con el vídeo elegido.
 export async function renderPiedra(id) {
+  let inner = null, alive = true;
+  const go = async (vid, selId) => {
+    try { inner?.(); } catch (e) { console.warn(e); }
+    inner = null; if (!alive) return;
+    inner = await screen(id, vid, selId, go);
+  };
+  await go(null, null);
+  return () => { alive = false; try { inner?.(); } catch (e) { console.warn(e); } };
+}
+const vidsOf = m => [...new Set([m.video_id, ...(m.video_ids || [])].filter(Boolean))];
+
+async function screen(id, wantVid, wantSel, go) {
   const root = document.getElementById('app');
   let m = await matches.get(id);
-  const v = await videos.get(m.video_id), blob = v && await videos.blob(v.id);
+  const VIDS = vidsOf(m), lastKey = 'labPiedraVid:' + id;
+  let curVid = wantVid || (() => { try { return sessionStorage.getItem(lastKey); } catch (e) { return null; } })();
+  if (!VIDS.includes(curVid)) curVid = VIDS[0];
+  try { sessionStorage.setItem(lastKey, curVid); } catch (e) { /* sin almacenamiento */ }
+  const vidN = VIDS.indexOf(curVid) + 1;
+  const v = await videos.get(curVid), blob = v && await videos.blob(v.id);
   root.dataset.theme = 'dark'; document.documentElement.dataset.theme = 'dark';
   const head = t => `<header class="header header--dark"><a class="ibtn" href="#/piedra" aria-label="Volver">${icon('chevron-left')}</a>
       <h1 class="t-sm header__title truncate" style="font-weight:700">${esc(t)}</h1>
@@ -73,13 +104,17 @@ export async function renderPiedra(id) {
   const controls = mountControls(q('[data-controls]'), player);
 
   let list = await shotsDb.byMatch(id);
+  const vidOf = s => s.video_id || m.video_id;
+  const order = () => { list.sort((a, b) => (VIDS.indexOf(vidOf(a)) - VIDS.indexOf(vidOf(b))) || (a.t0 - b.t0)); };
+  order();
   let sel = null, running = null, stopRef = null, interaction = null, calibPts = [], tap = null, pendingMode = 'piedra', fixShot = null;
   let showTrail = true, showLines = true, follow = true;
   const mkCal = () => (m.calib6 ? makeCalib6(m.calib6.pts, m.calib6.aspect) : null);
+  const aspectOff = () => m.calib6 && player.vw && Math.abs(player.vw / player.vh - m.calib6.aspect) > 0.02;
   let CAL = mkCal();
   const cache = new Map();
   const sumOf = s => { const k = s.id + (s.updated_at || '') + (m.calib6 ? JSON.stringify(m.calib6.pts) : ''); if (!cache.has(k)) cache.set(k, summarizeThrow(s, CAL)); return cache.get(k); };
-  const selShot = () => list.find(x => x.id === sel) || null;
+  const selShot = () => list.find(x => x.id === sel && vidOf(x) === curVid) || null;
 
   // zoom virtual: sigue a la piedra del lanzamiento elegido
   const updView = () => { const s = selShot(); player.setView(follow && s && !interaction ? followView(s, player.currentTime) : null); };
@@ -88,7 +123,7 @@ export async function renderPiedra(id) {
   // ---------- Capa sobre el vídeo ----------
   const overlay = (c, o, t) => {
     if (CAL && showLines) drawPista(c, o, CAL);
-    for (const s of list) if (s.id === sel || !sel) drawThrow(c, o, s, t, { trail: showTrail, active: s.id === sel });
+    for (const s of list) if (vidOf(s) === curVid && (s.id === sel || !sel)) drawThrow(c, o, s, t, { trail: showTrail, active: s.id === sel });
     const r = o.rect;
     if (interaction === 'calib') {
       c.save();
@@ -130,7 +165,13 @@ export async function renderPiedra(id) {
         <button class="btn btn--primary" data-new ${ok ? '' : 'disabled'}>${icon('circle')}Nuevo lanzamiento</button>
         <button class="btn btn--secondary btn--sm" data-calib>${icon('ruler')}${ok ? 'Calibrar de nuevo' : 'Calibrar pista'}</button>
       </div>
+      ${ok && aspectOff() ? `<p class="t-xs ai__status is-warn">${icon('triangle-alert')}Este vídeo tiene otro formato que el de la calibración. Grábalos todos igual o calibra de nuevo.</p>` : ''}
       <p class="t-xs ai__status ${ok ? '' : 'is-warn'}">${ok ? `Pista calibrada${precision > 15 ? ` · ${icon('triangle-alert')}los puntos no encajan del todo (±${precision} cm): repite la calibración con la lupa` : ''}.` : icon('triangle-alert') + 'Sin calibrar.'}</p>
+      <div class="pz-vids">
+        <div class="field"><label for="pz-vid">Vídeo de la sesión</label><select class="input" id="pz-vid" data-vid>${VIDS.map((x, k) => { const n = list.filter(s => vidOf(s) === x).length; return `<option value="${x}" ${x === curVid ? 'selected' : ''}>Vídeo ${k + 1} de ${VIDS.length} · ${n ? n + (n === 1 ? ' lanzamiento' : ' lanzamientos') : 'sin analizar'}</option>`; }).join('')}</select></div>
+        <button class="btn btn--secondary btn--sm" data-addvids>${icon('plus')}Añadir vídeos</button>
+      </div>
+      <p class="t-xs t-muted" style="margin:0">La calibración vale para todos los vídeos de la sesión mientras la cámara no se mueva.</p>
       <div class="ai__row">
         <button class="btn btn--sm ${follow ? 'is-active' : ''}" data-follow aria-pressed="${follow}">${icon('zoom-in')}Zoom que sigue a la piedra</button>
         <button class="btn btn--sm ${showTrail ? 'is-active' : ''}" data-trail aria-pressed="${showTrail}">${icon('chart-line')}Trayectoria</button>
@@ -138,6 +179,8 @@ export async function renderPiedra(id) {
       </div>`;
     const on = (s, f) => { const el = P.querySelector(s); if (el) el.onclick = f; };
     on('[data-new]', () => newThrow());
+    on('[data-addvids]', addVideos);
+    const vs = P.querySelector('[data-vid]'); if (vs) vs.onchange = () => go(vs.value, null);
     on('[data-calib]', startCalib);
     on('[data-follow]', () => { follow = !follow; paintPanel(); updView(); player.redraw(); });
     on('[data-trail]', () => { showTrail = !showTrail; paintPanel(); player.redraw(); });
@@ -158,7 +201,7 @@ export async function renderPiedra(id) {
       <button class="btn btn--sm btn--secondary" data-csv>${icon('download')}Exportar tabla</button></div>
       <ul class="list" role="list">${list.map((s, i) => {
         const S = sumOf(s), lb = s.labels || {}, chips = chipsOf(S);
-        const tag = [MODES[s.mode], lb.deportista, lb.tipo, lb.rot].filter(Boolean).join(' · ');
+        const tag = [VIDS.length > 1 ? 'Vídeo ' + (VIDS.indexOf(vidOf(s)) + 1) : '', MODES[s.mode], lb.deportista, lb.tipo, lb.rot].filter(Boolean).join(' · ');
         return `<li><button class="row mt-shot ${s.id === sel ? 'is-sel' : ''}" data-shot="${s.id}" aria-pressed="${s.id === sel}">
           <span class="avatar num" aria-hidden="true">${i + 1}</span>
           <span class="row__body"><span class="row__name">Lanzamiento ${i + 1} · ${fmtT(s.t0 * 1000)}</span>${tag ? `<br><span class="t-xs t-muted">${esc(tag)}</span>` : ''}<br>
@@ -168,6 +211,8 @@ export async function renderPiedra(id) {
     L.querySelector('[data-csv]').onclick = exportCsv;
   }
   function select(sid, seek) {
+    const target = sid && list.find(x => x.id === sid);
+    if (target && vidOf(target) !== curVid) { go(vidOf(target), sid); return; }
     sel = sid;
     const s = selShot();
     if (s && seek) { player.pause(); player.seek(s.t0 + 0.001); }
@@ -211,7 +256,7 @@ export async function renderPiedra(id) {
     const tags = [['Deportista', lb.deportista], ['Tipo', lb.tipo], ['Rotación', lb.rot], ['Notas', lb.notas]].filter(([, x]) => x);
     D.innerHTML = `
       <div class="ai__head"><h2 class="t-sm ai__title">${icon('flag')}Lanzamiento ${n}</h2><button class="ibtn" data-shotmore aria-label="Opciones">${icon('ellipsis-vertical')}</button></div>
-      <p class="t-xs t-muted" style="margin:0">Izquierda y derecha, vistas desde quien lanza.</p>
+      <p class="t-xs t-muted" style="margin:0">Izquierda y derecha, como se ven en la cámara.</p>
       <dl class="mt-dl">${rows.map(([a, b]) => `<div><dt class="t-xs t-muted">${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>
       ${S.profile ? `<h3 class="t-xs ai__subh">Trayectoria vista desde arriba</h3><div class="pz-top" data-top role="img"></div>` : ''}
       ${S.profile ? `<h3 class="t-xs ai__subh">Fuerza (velocidad)</h3><div class="mt-chart" data-spchart role="img"></div>` : ''}
@@ -269,35 +314,38 @@ export async function renderPiedra(id) {
     const top = Math.max(1, Math.ceil(Math.max(...speed.filter(x => x != null)) * 2) / 2);
     axisChart(el, t0, t1, [{ name: 'Fuerza (m/s)', color: '#ff9f43', pts: s.times.map((t, i) => [t, speed[i]]) }], top, ' m/s', 'Fuerza (velocidad) de la piedra en el tiempo', [S.farHog?.t, S.nearHog?.t]);
   }
-  // Pista entera vista desde arriba, desde quien lanza (abajo) hacia la casa de la cámara (arriba), a escala real,
-  // y al lado la distancia a la línea central ampliada (la parábola).
+  // Pista entera vista desde arriba con la misma orientación que la cámara: la casa de la cámara abajo,
+  // quien lanza arriba, y la izquierda y la derecha como en el vídeo. Al lado, la distancia a la línea central ampliada.
   function topView(el, s, S) {
-    const P = S.profile, y0 = -2.2, y1 = Math.max(PISTA.HOG_FAR + 1.5, ...P.map(p => p[0]) ) + 0.5;
-    const H = 420, k = H / (y1 - y0), Yp = Y => (y1 - Y) * k;
-    // tira de la pista a escala (ancho 4,75 m)
+    const P = S.profile, y0 = PISTA.BACK_NEAR - 0.4, y1 = PISTA.HACK_FAR + 0.3;
+    const H = 460, k = H / (y1 - y0), Yp = Y => (y1 - Y) * k;
     const sw = 2 * PISTA.HALF_W * k, X1 = cm => sw / 2 + (cm / 100) * k;
     const maxLat = Math.max(30, ...P.map(p => Math.abs(p[1]))), A = 112, X2 = cm => sw + 26 + A / 2 + cm / maxLat * (A / 2 - 4);
     const house = Yc => [...RINGS].reverse().map((R, j) => `<circle cx="${sw / 2}" cy="${Yp(Yc)}" r="${R * k}" fill="${['#1f6feb', '#ffffff', '#c62828', '#ffffff'][j]}"/>`).join('');
     const path1 = P.map((p, j) => `${j ? 'L' : 'M'}${X1(p[1]).toFixed(1)} ${Yp(p[0]).toFixed(1)}`).join(' ');
     const path2 = P.map((p, j) => `${j ? 'L' : 'M'}${X2(p[1]).toFixed(1)} ${Yp(p[0]).toFixed(1)}`).join(' ');
     const hl = Y => `<line x1="0" x2="${sw}" y1="${Yp(Y)}" y2="${Yp(Y)}" stroke="#c62828" stroke-width="1.2"/><line x1="${sw + 26}" x2="${sw + 26 + A}" y1="${Yp(Y)}" y2="${Yp(Y)}" stroke="#c62828" stroke-width=".8" stroke-dasharray="3 2"/>`;
-    const fin = S.stop || null, W = sw + 26 + A + 4;
-    el.innerHTML = `<svg viewBox="0 0 ${W} ${H + 16}" style="width:100%;max-width:${Math.round(W * 1.6)}px;height:auto" aria-hidden="true">
+    const thin = Y => `<line x1="0" x2="${sw}" y1="${Yp(Y)}" y2="${Yp(Y)}" stroke="#1b2430" stroke-width=".5"/>`;
+    const fin = S.stop || null, W = sw + 26 + A + 4, lab = (Y, t) => `<text x="${sw + 26 + A / 2}" y="${Yp(Y) - 3}" font-size="8" fill="#8d99a8" text-anchor="middle">${t}</text>`;
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${H + 16}" style="width:100%;max-width:${Math.round(W * 1.5)}px;height:auto" aria-hidden="true">
       <rect x="0" y="0" width="${sw}" height="${H}" fill="#e9eef3"/>
       ${house(0)}${house(PISTA.TEE_FAR)}
       <line x1="${sw / 2}" x2="${sw / 2}" y1="0" y2="${H}" stroke="#1b2430" stroke-width=".5"/>
-      <line x1="0" x2="${sw}" y1="${Yp(0)}" y2="${Yp(0)}" stroke="#1b2430" stroke-width=".5"/><line x1="0" x2="${sw}" y1="${Yp(PISTA.TEE_FAR)}" y2="${Yp(PISTA.TEE_FAR)}" stroke="#1b2430" stroke-width=".5"/>
+      ${thin(0)}${thin(PISTA.TEE_FAR)}${thin(PISTA.BACK_NEAR)}${thin(PISTA.BACK_FAR)}
       ${hl(PISTA.HOG_NEAR)}${hl(PISTA.HOG_FAR)}
+      <rect x="${sw / 2 - 4}" y="${Yp(PISTA.HACK_FAR) - 2}" width="8" height="4" fill="#1b2430"/>
       <path d="${path1}" fill="none" stroke="#0f141a" stroke-width="1.3" stroke-linejoin="round"/>
       ${fin ? `<circle cx="${X1(fin.lat)}" cy="${Yp(fin.Y)}" r="${STONE_R * k}" fill="#FFD618" stroke="#0f141a" stroke-width=".6"/>` : ''}
       <rect x="${sw + 26}" y="0" width="${A}" height="${H}" fill="rgba(127,140,160,.10)" rx="4"/>
       <line x1="${X2(0)}" x2="${X2(0)}" y1="0" y2="${H}" stroke="#8d99a8" stroke-width=".8"/>
+      ${lab(PISTA.HOG_FAR, 'hog de salida')}${lab(PISTA.HOG_NEAR, 'hog de llegada')}
       <path d="${path2}" fill="none" stroke="#FFD618" stroke-width="2" stroke-linejoin="round"/>
+      <text x="${sw / 2}" y="${H + 12}" font-size="9" fill="#8d99a8" text-anchor="middle">cámara</text>
       <text x="${X2(0)}" y="${H + 12}" font-size="9" fill="#8d99a8" text-anchor="middle">central</text>
       <text x="${sw + 28}" y="${H + 12}" font-size="9" fill="#8d99a8">−${Math.round(maxLat)}</text>
       <text x="${sw + 24 + A}" y="${H + 12}" font-size="9" fill="#8d99a8" text-anchor="end">+${Math.round(maxLat)} cm</text>
-    </svg><p class="t-xs t-muted" style="margin:4px 0 0">A la izquierda, la pista a escala con la casa de la cámara arriba. A la derecha, la distancia a la línea central ampliada: izquierda (−) y derecha (+) de quien lanza.</p>`;
-    el.setAttribute('aria-label', `Trayectoria: ${S.release ? 'sale ' + toBtn(S.release.lat) : ''}${S.stop ? ', se para ' + toBtn(S.stop.lat) + ' a ' + Math.round(S.stop.dist * 100) + ' cm del botón' : ''}`);
+    </svg><p class="t-xs t-muted" style="margin:4px 0 0">Como la ve la cámara: su casa abajo, quien lanza arriba, y la izquierda y la derecha como en el vídeo. A la izquierda, la pista a escala; a la derecha, la distancia a la línea central ampliada (− izquierda, + derecha).</p>`;
+    el.setAttribute('aria-label', `Trayectoria vista con la orientación de la cámara: ${S.release ? 'sale ' + toBtn(S.release.lat) : ''}${S.stop ? ', se para ' + toBtn(S.stop.lat) + ' a ' + Math.round(S.stop.dist * 100) + ' cm del botón' : ''}`);
   }
   function live() {
     const ms = player.currentTime * 1000;
@@ -327,7 +375,8 @@ export async function renderPiedra(id) {
   const cv = player.canvas;
   const toNorm = e => { const b = cv.getBoundingClientRect(), r = player.rect(); return [(e.clientX - b.left - r.x) / r.w, (e.clientY - b.top - r.y) / r.h]; };
   function capture(on) {
-    if (on) { const top = player.stage.getBoundingClientRect().top; if (top < 0 || top > innerHeight * 0.5) player.stage.scrollIntoView({ block: 'start', behavior: 'instant' }); }
+    // el vídeo entero a la vista, por debajo de la cabecera fija (si no, la parte de arriba queda tapada)
+    if (on) { const hh = root.querySelector('.header')?.getBoundingClientRect().bottom || 0, top = player.stage.getBoundingClientRect().top; if (top < hh || top > innerHeight * 0.5) { player.stage.style.scrollMarginTop = Math.max(0, hh) + 'px'; player.stage.scrollIntoView({ block: 'start', behavior: 'instant' }); } }
     cv.style.pointerEvents = on ? 'auto' : 'none'; cv.style.touchAction = on ? 'none' : 'auto';
     q('[data-stage]').classList.toggle('is-drawing', on);
     for (const [ev, fn] of [['pointerdown', onDown], ['pointermove', onMove], ['pointerup', onUp], ['pointercancel', onCancel]]) cv[on ? 'addEventListener' : 'removeEventListener'](ev, fn);
@@ -407,8 +456,8 @@ export async function renderPiedra(id) {
       rec = await shotsDb.save({ ...fix, times: pick(fix.times, res.times), pts: pick(fix.pts, res.pts), ...(res.tape ? { tape: pick(fix.tape, res.tape) } : {}), sweep: { izq: pick(fix.sweep?.izq, res.sweep.izq), der: pick(fix.sweep?.der, res.sweep.der) }, brooms: { izq: pick(fix.brooms?.izq, res.brooms.izq), der: pick(fix.brooms?.der, res.brooms.der) }, sweepers: null, end: res.end });
       list = list.map(x => (x.id === fix.id ? rec : x));
     } else {
-      rec = await shotsDb.save({ match_id: id, seed, ...res, labels: {} });
-      list = [...list, rec].sort((a, b) => a.t0 - b.t0);
+      rec = await shotsDb.save({ match_id: id, video_id: curVid, seed, ...res, labels: {} });
+      list = [...list, rec]; order();
     }
     cache.clear();
     select(rec.id, false);
@@ -480,16 +529,16 @@ export async function renderPiedra(id) {
     const cell = x => { const s = x == null ? '' : String(x); return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
     const f = (x, d = 2) => (x == null || !isFinite(x) ? '' : fmt(x, d));
     const r0 = x => (x == null || !isFinite(x) ? '' : Math.round(x));
-    const head = ['Lanzamiento', 'Inicio (s)', 'Modo', 'Deportista', 'Tipo', 'Rotación', 'Giro según la curva',
-      'Al soltar: distancia a la central (cm, + derecha)', 'Al soltar: metros antes de la hog', 'Hog a hog (s)', 'Fuerza media hog-hog (m/s)',
+    const head = ['Lanzamiento', 'Vídeo', 'Inicio (s)', 'Modo', 'Deportista', 'Tipo', 'Rotación', 'Giro según la curva',
+      'Al soltar: distancia a la central (cm, + derecha de la cámara)', 'Al soltar: metros antes de la hog', 'Hog a hog (s)', 'Fuerza media hog-hog (m/s)',
       'Fuerza en la hog de salida (m/s)', 'Central en la hog de salida (cm)', 'Fuerza en la hog de llegada (m/s)', 'Central en la hog de llegada (cm)',
-      'Distancia al botón (cm)', 'Dentro de la casa', 'Central al pararse (cm)', 'Hog a parada (s)', 'Curva (cm, + derecha)',
+      'Distancia al botón (cm)', 'Dentro de la casa', 'Central al pararse (cm)', 'Hog a parada (s)', 'Curva (cm, + hacia la derecha de la cámara)',
       'Vueltas hog a hog', 'Vueltas hog a parada', 'Vueltas por segundo',
       'Barrido izq.: ciclos/s', 'Barrido izq.: barridos', 'Barrido izq.: segundos', 'Barrido der.: ciclos/s', 'Barrido der.: barridos', 'Barrido der.: segundos', 'Barridos en total',
       'Fin del seguimiento', 'Notas'];
     const rows = list.map((s, i) => {
       const S = sumOf(s), lb = s.labels || {}, R = S.rot || {}, W = S.sweep || {};
-      return [i + 1, fmt(s.t0, 2), MODES[s.mode] || '', lb.deportista, lb.tipo, lb.rot, S.rotGuess || '',
+      return [i + 1, VIDS.indexOf(vidOf(s)) + 1, fmt(s.t0, 2), MODES[s.mode] || '', lb.deportista, lb.tipo, lb.rot, S.rotGuess || '',
         r0(S.release?.lat), S.release ? f(mFromHog(S.release.Y), 1) : '', f(S.hogHog?.dt), f(S.hogHog?.v),
         f(S.farHog?.v), r0(S.farHog?.lat), f(S.nearHog?.v), r0(S.nearHog?.lat),
         S.stop ? Math.round(S.stop.dist * 100) : '', S.stop ? (S.stop.inHouse ? 'Sí' : 'No') : '', r0(S.stop?.lat), f(S.hogStop, 1), r0(S.curl),
@@ -497,11 +546,30 @@ export async function renderPiedra(id) {
         f(W.izq?.mean, 1), W.izq?.strokes ?? '', f(W.izq?.secs, 1), f(W.der?.mean, 1), W.der?.strokes ?? '', f(W.der?.secs, 1), S.strokes ?? '',
         S.end, lb.notas].map(cell).join(';');
     });
-    const meta = [`Sesión;${cell(m.title)}`, `Lugar;${cell(m.place || '')}`, `Calle;${cell(m.calle || '')}`, `Fecha;${cell(m.date || '')}`, 'Cámara;En el hack contrario, sobre la línea central', 'Izquierda y derecha;Vistas desde quien lanza', ''];
+    const meta = [`Sesión;${cell(m.title)}`, `Lugar;${cell(m.place || '')}`, `Calle;${cell(m.calle || '')}`, `Fecha;${cell(m.date || '')}`, 'Cámara;En el hack contrario, sobre la línea central', `Vídeos;${VIDS.length}`, 'Izquierda y derecha;Como se ven en la cámara', ''];
     const csv = '﻿' + [cell(CREDIT_CSV), 'Lab Curling · Piedra y barrido', ...meta, head.map(cell).join(';'), ...rows].join('\r\n');
     const name = `${(m.title || 'sesion').replace(/[^\w\-áéíóúñü ]/gi, '').trim().replace(/\s+/g, '_')}_lanzamientos.csv`;
     const r = await shareFile(new Blob([csv], { type: 'text/csv' }), name);
     if (r === 'downloaded') toast('Tabla descargada (se abre con Excel)', { type: 'success' });
+  }
+
+  async function addVideos() {
+    const files = await pickFiles({ multiple: true });
+    if (!files?.length) return;
+    const ids = await importVideos(files, m.title);
+    if (!ids.length) return;
+    m = await matches.save({ ...m, video_ids: [...VIDS, ...ids] });
+    toast(ids.length === 1 ? 'Vídeo añadido con la misma calibración' : `${ids.length} vídeos añadidos con la misma calibración`, { type: 'success' });
+    go(ids[0], null);
+  }
+  async function removeVideo() {
+    const n = list.filter(s => vidOf(s) === curVid).length;
+    if (!await confirmSheet(`¿Quitar el vídeo ${vidN}?`, `Se borran el vídeo${n ? ` y ${n === 1 ? 'su lanzamiento' : 'sus ' + n + ' lanzamientos'}` : ''}. La calibración y los demás vídeos no se tocan.`, { ok: 'Quitar', danger: true })) return;
+    for (const s of list.filter(x => vidOf(x) === curVid)) await shotsDb.remove(s.id);
+    const rest = VIDS.filter(x => x !== curVid);
+    m = await matches.save({ ...m, video_id: rest[0], video_ids: rest });
+    await videos.purge?.(curVid);
+    toast('Vídeo quitado'); go(rest[0], null);
   }
 
   // ---------- Opciones ----------
@@ -509,6 +577,8 @@ export async function renderPiedra(id) {
     const r = await actions('Opciones de la sesión', [
       { id: 'edit', label: 'Datos de la sesión', icon: 'tag' },
       { id: 'calib', label: CAL ? 'Calibrar la pista de nuevo' : 'Calibrar la pista', icon: 'ruler' },
+      { id: 'add', label: 'Añadir vídeos de lanzamientos', icon: 'plus' },
+      ...(VIDS.length > 1 ? [{ id: 'rmv', label: `Quitar el vídeo ${vidN}`, icon: 'trash-2', danger: true }] : []),
       { id: 'csv', label: 'Exportar tabla de lanzamientos', icon: 'download' },
       { id: 'del', label: 'Borrar la sesión', icon: 'trash-2', danger: true }
     ]);
@@ -518,13 +588,16 @@ export async function renderPiedra(id) {
       root.querySelector('h1').textContent = m.title; toast('Datos guardados', { type: 'success' });
     }
     if (r === 'calib') startCalib();
+    if (r === 'add') addVideos();
+    if (r === 'rmv') removeVideo();
     if (r === 'csv') exportCsv();
-    if (r === 'del' && await confirmSheet('¿Borrar la sesión?', `Se borran el vídeo y ${list.length === 1 ? '1 lanzamiento' : list.length + ' lanzamientos'}. No se puede deshacer.`, { ok: 'Borrar', danger: true })) {
+    if (r === 'del' && await confirmSheet('¿Borrar la sesión?', `Se borran ${VIDS.length === 1 ? 'el vídeo' : 'los ' + VIDS.length + ' vídeos'} y ${list.length === 1 ? '1 lanzamiento' : list.length + ' lanzamientos'}. No se puede deshacer.`, { ok: 'Borrar', danger: true })) {
       await matches.remove(id); toast('Sesión borrada'); location.hash = '#/piedra';
     }
   };
 
   paintPanel(); paintShots(); paintDetail();
+  if (wantSel && list.some(x => x.id === wantSel)) select(wantSel, true);
   if (!CAL) setTimeout(() => { if (!CAL && !interaction) toast('Empieza calibrando la pista: pulsa «Calibrar pista».', { ms: 5000 }); }, 600);
   return () => {
     running?.abort(); stopInteraction(); offT(); controls.destroy();

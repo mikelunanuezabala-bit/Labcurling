@@ -32,7 +32,7 @@ export async function matchesBody(section = 'partido') {
   return `<ul class="list" role="list">${list.map((m, i) => `<li><a class="row" href="#/p/${m.id}">
       <span class="avatar" aria-hidden="true">${icon('film')}</span>
       <span class="row__body"><span class="row__name">${esc(m.title || 'Partido')}</span><br>
-      <span class="t-sm t-muted">${[m.date ? fmtShort(m.date) : '', m.place, m.calle ? 'calle ' + m.calle : '', counts[i] === 1 ? '1 ' + T.shot.toLowerCase() : counts[i] + ' ' + T.shot.toLowerCase() + 's', section === 'partido' && m.fixed ? 'cámara fija' : '', section === 'piedra' ? (m.setup === 'hack' ? (m.calib6 ? 'pista calibrada' : 'sin calibrar') : 'formato anterior') : '', section !== 'piedra' && m.tape ? 'tira ' + (TAPES[m.tape]?.label || '').toLowerCase() : ''].filter(Boolean).map(esc).join(' · ')}</span></span>
+      <span class="t-sm t-muted">${[m.date ? fmtShort(m.date) : '', m.place, m.calle ? 'calle ' + m.calle : '', counts[i] === 1 ? '1 ' + T.shot.toLowerCase() : counts[i] + ' ' + T.shot.toLowerCase() + 's', section === 'partido' && m.fixed ? 'cámara fija' : '', section === 'piedra' ? (m.setup === 'hack' ? (m.calib6 ? 'pista calibrada' : 'sin calibrar') : 'formato anterior') : '', section === 'piedra' && m.video_ids?.length > 1 ? m.video_ids.length + ' vídeos' : '', section !== 'piedra' && m.tape ? 'tira ' + (TAPES[m.tape]?.label || '').toLowerCase() : ''].filter(Boolean).map(esc).join(' · ')}</span></span>
       ${icon('chevron-right', 't-muted')}</a></li>`).join('')}</ul>
     <div class="pad"><button class="btn btn--primary btn--block" data-newmatch>${icon('upload')}${T.New}</button></div>`;
 }
@@ -353,7 +353,8 @@ export async function renderMatch(id) {
   const cv = player.canvas;
   const toNorm = e => { const b = cv.getBoundingClientRect(), r = player.rect(); return [(e.clientX - b.left - r.x) / r.w, (e.clientY - b.top - r.y) / r.h]; };
   function capture(on) {
-    if (on) { const top = player.stage.getBoundingClientRect().top; if (top < 0 || top > innerHeight * 0.5) player.stage.scrollIntoView({ block: 'start', behavior: 'instant' }); }
+    // el vídeo entero a la vista, por debajo de la cabecera fija (si no, la parte de arriba queda tapada)
+    if (on) { const hh = root.querySelector('.header')?.getBoundingClientRect().bottom || 0, top = player.stage.getBoundingClientRect().top; if (top < hh || top > innerHeight * 0.5) { player.stage.style.scrollMarginTop = Math.max(0, hh) + 'px'; player.stage.scrollIntoView({ block: 'start', behavior: 'instant' }); } }
     cv.style.pointerEvents = on ? 'auto' : 'none'; cv.style.touchAction = on ? 'none' : 'auto';
     q('[data-stage]').classList.toggle('is-drawing', on);
     for (const [ev, fn] of [['pointerdown', onDown], ['pointermove', onMove], ['pointerup', onUp], ['pointercancel', onCancel]]) cv[on ? 'addEventListener' : 'removeEventListener'](ev, fn);

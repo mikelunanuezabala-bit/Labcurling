@@ -270,3 +270,25 @@ html[data-theme="dark"] .copybar { background: #1a212b; border-color: #2c3644; c
 
 /* Piedra y barrido: pista vista desde arriba */
 .pz-top { display: flex; flex-direction: column; align-items: center; }
+
+/* Acceso con cuenta */
+.gate { position: fixed; inset: 0; z-index: 1000; background: var(--c-bg); color: var(--c-text); overflow: auto; padding: 20px 18px 60px; }
+.gate[hidden] { display: none; }
+body.has-gate { overflow: hidden; }
+.gate__in { max-width: 420px; margin: 0 auto; display: grid; gap: 12px; }
+.gate__head { display: flex; align-items: center; gap: 12px; margin: 10px 0 8px; }
+.gate__head img { width: 56px; height: 56px; border-radius: 12px; }
+.gate__v { display: grid; gap: 12px; }
+.gate__v[hidden] { display: none; }
+.gate__or { text-align: center; margin: 2px 0; }
+.gate__priv { font-size: var(--fs-xs); color: var(--c-text-muted); }
+.gate__priv summary { cursor: pointer; color: var(--c-link); font-weight: 700; }
+.gate__priv p { margin: 6px 0; }
+.gate__msg { margin: 0; color: var(--c-danger); min-height: 1px; }
+.gate__msg.is-ok { color: var(--c-success); }
+.gate .check { display: flex; gap: 8px; align-items: flex-start; font-size: var(--fs-sm); }
+.gate .check input { margin-top: 3px; width: 18px; height: 18px; }
+.gate .t-base { font-size: var(--fs-base); line-height: var(--lh-base); }
+
+.pz-vids { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+.pz-vids .field { flex: 1 1 220px; }

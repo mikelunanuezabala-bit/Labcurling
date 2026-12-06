@@ -7,6 +7,7 @@ import { renderVoiceover } from './vo.js';
 import { renderSettings } from './settings.js';
 import { renderMatch } from './pantalla-partido.js';
 import { toast } from './ui.js';
+import { startGate } from './acceso.js';
 
 const routes = [
   [/^#?\/?$/, () => renderHome('athletes')],
@@ -53,6 +54,8 @@ async function route() {
 
 window.addEventListener('hashchange', route);
 route();
+// Acceso con cuenta (igual que Stats Curling)
+startGate();
 
 // Funcionamiento sin conexión y actualizaciones
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {

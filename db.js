@@ -262,7 +262,7 @@ export const matches = {
     await tx(['matches', 'shots', 'videos', 'blobs'], 'readwrite', t => {
       t.objectStore('matches').delete(id);
       shots.forEach(s => t.objectStore('shots').delete(s.id));
-      if (m.video_id) { t.objectStore('videos').delete(m.video_id); t.objectStore('blobs').delete(m.video_id); }
+      for (const v of new Set([m.video_id, ...(m.video_ids || [])].filter(Boolean))) { t.objectStore('videos').delete(v); t.objectStore('blobs').delete(v); }
     });
   }
 };

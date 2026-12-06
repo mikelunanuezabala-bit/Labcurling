@@ -3,8 +3,9 @@ import { storageInfo } from './db.js';
 import { esc, toast, fmtBytes, shareFile, confirmSheet, sheet, actions } from './ui.js';
 import { icon } from './icons.js';
 import { exportFull, exportDataOnly, restore, backupStatus } from './backup.js';
+import { session, logout, STATS_URL } from './acceso.js';
 
-export const APP_VERSION = '2.1.0';
+export const APP_VERSION = '2.2.0';
 const stamp = () => new Date().toISOString().slice(0, 10);
 
 // Copia completa (o de un deportista) con barra de progreso y botón para guardarla/compartirla.
@@ -65,6 +66,7 @@ export async function renderSettings() {
     const [st, bk] = await Promise.all([storageInfo(), backupStatus()]);
     const pct = st.quota ? Math.min(100, st.usage / st.quota * 100) : 0;
     const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    const ses = session();
     const lastTxt = bk.last ? (bk.days === 0 ? 'hoy' : bk.days === 1 ? 'ayer' : `hace ${bk.days} días`) : 'nunca';
     root.innerHTML = `
       <header class="header">
@@ -74,13 +76,19 @@ export async function renderSettings() {
       <main class="content pad stack">
         <section class="card">
           <h2 class="t-sm" style="margin:0;font-weight:700">Dónde se guarda todo</h2>
-          <p class="t-xs t-muted" style="margin:0">Todo lo que haces (deportistas, vídeos, dibujos, marcas, notas y comentarios) se guarda <strong>al momento en este dispositivo</strong>, sin botón de guardar y sin internet. No hay cuentas: nadie más puede verlo.</p>
+          <p class="t-xs t-muted" style="margin:0">Todo lo que haces (deportistas, vídeos, dibujos, marcas, notas y comentarios) se guarda <strong>al momento en este dispositivo</strong>, sin botón de guardar y sin internet. La cuenta solo sirve para entrar: tus vídeos y datos no se envían a ningún sitio.</p>
           <span class="t-xs ${st.persisted ? '' : 't-muted'}">${st.persisted ? '✓ Almacenamiento protegido: el navegador no lo borrará por falta de uso.' : standalone ? 'El navegador podría borrar datos si el móvil se queda sin espacio.' : 'Añade la app a la pantalla de inicio para que el navegador no borre tus datos.'}</span>
         </section>
         <section class="card meter ${pct > 80 ? 'is-warn' : ''}">
           <h2 class="t-sm" style="margin:0;font-weight:700">Espacio usado</h2>
           <div class="progress"><span style="width:${pct}%"></span></div>
           <span class="t-xs t-muted">${st.quota ? `${fmtBytes(st.usage)} de unos ${fmtBytes(st.quota)} disponibles para la app.` : 'Este navegador no informa del espacio.'}</span>
+        </section>
+        <section class="card">
+          <h2 class="t-sm" style="margin:0;font-weight:700">Cuenta</h2>
+          <span class="t-sm">${ses ? `Sesión: ${esc(ses.email)}` : 'Sin sesión'}</span>
+          <p class="t-xs t-muted" style="margin:0">La misma cuenta sirve para Lab Curling y Stats Curling. ${ses?.admin ? 'Las solicitudes de acceso se aprueban en Stats Curling, en «Usuarios (administrador)».' : ''}</p>
+          <div class="wrap">${ses?.admin ? `<a class="btn btn--secondary btn--sm" href="${STATS_URL}">${icon('users')}Gestionar usuarios en Stats Curling</a>` : ''}${ses ? `<button class="btn btn--ghost btn--sm" data-logout>${icon('log-out')}Cerrar sesión</button>` : ''}</div>
         </section>
         <section class="card ${bk.due ? 'card--warn' : ''}">
           <h2 class="t-sm" style="margin:0;font-weight:700">Copia de seguridad</h2>
@@ -101,6 +109,8 @@ export async function renderSettings() {
           <p class="t-xs" style="margin:0;font-weight:700">© 2026 Mikel Unanue. Todos los derechos reservados. Prohibido compartir esta aplicación, su enlace o sus documentos sin el consentimiento del autor.</p>
         </section>
       </main>`;
+    const lo = root.querySelector('[data-logout]');
+    if (lo) lo.onclick = async () => { if (await confirmSheet('¿Cerrar la sesión?', 'Tus vídeos y análisis se quedan en este dispositivo. Para volver a entrar necesitarás conexión a internet.', { ok: 'Cerrar sesión' })) logout(); };
     root.querySelector('[data-full]').onclick = async () => { await backupFlow(); draw(); };
     root.querySelector('[data-restore]').onclick = () => restoreFlow(draw);
     root.querySelector('[data-dataonly]').onclick = async () => {

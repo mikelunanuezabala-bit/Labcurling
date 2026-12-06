@@ -304,8 +304,8 @@ function localFit(times, vals, win) {
   }
   return { val, slope };
 }
-// Lateral visto desde quien lanza (mira hacia la cámara): su derecha es la izquierda de la imagen.
-export const latOf = X => -X;
+// Izquierda y derecha tal como se ven en la cámara (positivo = derecha de la imagen).
+export const latOf = X => X;
 export const sideTxt = cm => (Math.abs(cm) < 1 ? 'sobre la línea central' : `${Math.round(Math.abs(cm))} cm a la ${cm > 0 ? 'derecha' : 'izquierda'}`);
 
 export function throwTrack(shot, cal) {
@@ -362,7 +362,8 @@ export function summarizeThrow(shot, cal) {
   // curva: cuánto se desplaza lateralmente desde la hog lejana (o la liberación) hasta el final
   const from = res.farHog || res.release;
   res.curl = res.last.lat - from.lat;
-  if (Math.abs(res.curl) >= 15) res.rotGuess = res.curl > 0 ? 'IN TURN (CLOCK)' : 'OUT TURN (COUNTER)';
+  // giro horario (visto desde arriba) = la piedra curva hacia la derecha de quien lanza = hacia la izquierda de la cámara
+  if (Math.abs(res.curl) >= 15) res.rotGuess = res.curl < 0 ? 'IN TURN (CLOCK)' : 'OUT TURN (COUNTER)';
   const sp = speed.filter(x => x != null);
   res.vmax = sp.length ? Math.max(...sp) : null;
   res.profile = valid.map(i => [Gs[i][1], latOf(Gs[i][0]) * 100, tm[i]]);
@@ -389,7 +390,7 @@ export function summarizeThrow(shot, cal) {
   if (shot.mode === 'barrido') {
     const sw = sweepFrequency(shot);
     const Yat = t => { let b = null, bd = 1e9; for (const i of valid) { const d = Math.abs(tm[i] - t); if (d < bd) { bd = d; b = Gs[i][1]; } } return b; };
-    // izquierda/derecha de quien lanza: su izquierda es la derecha de la imagen
+    // izquierda/derecha tal como se ven en la cámara
     const side = (list, camSide) => {
       if (!list.length) return null;
       const ys = list.map(x => Yat(x.t)).filter(y => y != null);
@@ -413,7 +414,7 @@ export function summarizeThrow(shot, cal) {
         latCm: med(lat), aheadCm: med(ahead), windows: list
       };
     };
-    res.sweep = { izq: side(sw.der, 'der'), der: side(sw.izq, 'izq') };
+    res.sweep = { izq: side(sw.izq, 'izq'), der: side(sw.der, 'der') };
     res.strokes = (res.sweep.izq?.strokes || 0) + (res.sweep.der?.strokes || 0);
   }
   return res;
