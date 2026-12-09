@@ -370,7 +370,7 @@ export async function renderMatch(id) {
   }
   const calibHint = () => hint(`Calibrar calle: toca ${CALIB_POINTS[calibPts.length].label}. Paso ${calibPts.length + 1} de 4.`, stopInteraction);
   function onDown(e) {
-    e.preventDefault(); cv.setPointerCapture?.(e.pointerId);
+    e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (er) { /* puntero ya suelto */ }
     const [x, y] = toNorm(e);
     if (interaction === 'seed') { draft = { x, y, r: 0, down: true }; player.redraw(); }
     if (interaction === 'calib') { calibPts.push([x, y]); player.redraw(); }

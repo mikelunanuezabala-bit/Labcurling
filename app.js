@@ -7,7 +7,7 @@ import { renderVoiceover } from './vo.js';
 import { renderSettings } from './settings.js';
 import { renderMatch } from './pantalla-partido.js';
 import { toast } from './ui.js';
-import { startGate } from './acceso.js';
+import { startGate, onSession } from './acceso.js';
 
 const routes = [
   [/^#?\/?$/, () => renderHome('athletes')],
@@ -55,6 +55,8 @@ async function route() {
 window.addEventListener('hashchange', route);
 route();
 // Acceso con cuenta (igual que Stats Curling)
+// Ajustes muestra la cuenta: si la sesión cambia mientras está abierta, se vuelve a pintar
+onSession(() => { if (location.hash === '#/ajustes') route(); });
 startGate();
 
 // Funcionamiento sin conexión y actualizaciones

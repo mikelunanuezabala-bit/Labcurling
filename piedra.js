@@ -2,7 +2,7 @@
 // Con las medidas oficiales de la pista y una calibración de 6 puntos, cada píxel se convierte en metros de pista.
 // Se toca la piedra al soltarla y la app la sigue con un zoom virtual (recorte del vídeo original que la mantiene
 // siempre al mismo tamaño), mide la distancia a la línea central, hog a hog, fuerza, dónde se para, las vueltas
-// con la tira amarilla y, si hay barredores, el barrido. Todo en el dispositivo, sin internet.
+// con la tira de color y, si hay barredores, el barrido. Todo en el dispositivo, sin internet.
 import { matchTemplate, sample, STONE_KH } from './stone.js';
 import { applyH, invertH, toSheet, toImage, sweepFrequency, countRotations, RINGS } from './match.js';
 
@@ -92,22 +92,42 @@ const imageOfGround = (cal, X, Y) => {
   return [x, y - (CENTER_H / STONE_R) * r * cal.aspect, r];
 };
 
-// ---------- Tira amarilla (banda de golpeo) ----------
-// Fracción de píxeles amarillos en la franja central del granito (el asa queda fuera: va por encima).
-function yellowFraction(img, cx, cy, r) {
+// ---------- Tira de color (banda de golpeo) ----------
+// Colores de cinta que se pueden elegir. Conviene que no coincida con el color del asa.
+export const TAPE_COLORS = {
+  amarillo: { label: 'Amarillo', name: 'tira amarilla', hue: [38, 72], css: '#FFD618' },
+  verde: { label: 'Verde', name: 'tira verde', hue: [80, 165], css: '#2BB24C' },
+  azul: { label: 'Azul', name: 'tira azul', hue: [190, 250], css: '#3B82F6' },
+  rosa: { label: 'Rosa / fucsia', name: 'tira rosa', hue: [295, 345], css: '#E64B9A' },
+  naranja: { label: 'Naranja', name: 'tira naranja', hue: [12, 36], css: '#F07F13' }
+};
+export const tapeOf = c => TAPE_COLORS[c] || TAPE_COLORS.amarillo;
+// Fracción de píxeles del color de la tira en la mitad baja del granito: la cara que mira a la cámara.
+// El asa va por encima del centro, así que queda casi toda fuera de esta franja.
+function tapeFraction(img, cx, cy, r, hue = [38, 72]) {
   const W = img.width, H = img.height, d = img.data;
   let c = 0, n = 0;
-  for (let y = Math.max(0, Math.floor(cy - 0.32 * r)); y <= Math.min(H - 1, Math.ceil(cy + 0.42 * r)); y++) {
+  for (let y = Math.max(0, Math.floor(cy - 0.05 * r)); y <= Math.min(H - 1, Math.ceil(cy + 0.45 * r)); y++) {
     for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(W - 1, Math.ceil(cx + r)); x++) {
-      const ex = (x - cx) / r; if (Math.abs(ex) > 1) continue;
+      const ex = (x - cx) / r; if (Math.abs(ex) > 0.95) continue;
       n++;
       const i = (y * W + x) * 4, R = d[i] / 255, G = d[i + 1] / 255, B = d[i + 2] / 255, mx = Math.max(R, G, B), mn = Math.min(R, G, B), dl = mx - mn;
-      if (mx < 0.35 || dl / (mx || 1) < 0.35) continue;
+      if (mx < 0.3 || dl / (mx || 1) < 0.35) continue;
       let h = mx === R ? 60 * (((G - B) / dl) % 6) : mx === G ? 60 * ((B - R) / dl + 2) : 60 * ((R - G) / dl + 4); if (h < 0) h += 360;
-      if (h >= 38 && h <= 72) c++;
+      if (h >= hue[0] && h <= hue[1]) c++;
     }
   }
   return n ? c / n : 0;
+}
+// Quita lo que no cambia con la vuelta (un asa del mismo color, reflejos fijos): se resta el mínimo de los ~10 s de alrededor.
+export function detrendTape(times, sig, win = 5000) {
+  return sig.map((x, i) => {
+    if (x == null) return null;
+    let mn = x;
+    for (let j = i - 1; j >= 0 && times[i] - times[j] <= win; j--) if (sig[j] != null && sig[j] < mn) mn = sig[j];
+    for (let j = i + 1; j < sig.length && times[j] - times[i] <= win; j++) if (sig[j] != null && sig[j] < mn) mn = sig[j];
+    return x - mn;
+  });
 }
 
 // ---------- Escobas: misma lógica que en Partido, sobre el recorte centrado en la piedra ----------
@@ -152,10 +172,10 @@ function sweepMotion(prev, cur) {
 
 /**
  * Analiza un lanzamiento. seed = { t (s), x, y } normalizado: el centro del granito al soltar la piedra.
- * mode: 'piedra' (sin barredores: vueltas con la tira amarilla) o 'barrido' (con barredores: frecuencia y escobas).
+ * mode: 'piedra' (sin barredores: vueltas con la tira de color) o 'barrido' (con barredores: frecuencia y escobas).
  * Devuelve { rate, w, h, t0, mode, times[ms], pts[[x,y,r,score]|null], tape[]|null, sweep, brooms, end }
  */
-export async function analyzeThrow(blob, seed, cal, { fps = 30, mode = 'piedra', maxSec = 45, signal, onProgress, stopRef } = {}) {
+export async function analyzeThrow(blob, seed, cal, { fps = 30, mode = 'piedra', maxSec = 45, signal, onProgress, stopRef, tape = 'amarillo' } = {}) {
   const url = URL.createObjectURL(blob);
   const v = document.createElement('video');
   v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url;
@@ -183,7 +203,8 @@ export async function analyzeThrow(blob, seed, cal, { fps = 30, mode = 'piedra',
     let cx = seed.x * VW, cy = seed.y * VH, r = 0.01 * VW;
     for (let k = 0; k < 3; k++) r = rPxAt(cx, cy, r);
     const tEnd = Math.min(dur - 0.001, seed.t + maxSec);
-    const out = { rate, w: VW, h: VH, t0: seed.t, mode, times: [], pts: [], tape: mode === 'piedra' ? [] : null, sweep: { izq: [], der: [] }, brooms: { izq: [], der: [] }, end: 'fin del vídeo' };
+    const HUE = tapeOf(tape).hue;
+    const out = { rate, w: VW, h: VH, t0: seed.t, mode, tapeColor: tape, times: [], pts: [], tape: mode === 'piedra' ? [] : null, sweep: { izq: [], der: [] }, brooms: { izq: [], der: [] }, end: 'fin del vídeo' };
     const push = (t, p, tp, sw) => {
       out.times.push(Math.round(t * 1000)); out.pts.push(p);
       if (out.tape) out.tape.push(tp);
@@ -202,7 +223,7 @@ export async function analyzeThrow(blob, seed, cal, { fps = 30, mode = 'piedra',
     let lost = 0, prevGray = null;
     const hist = [];                                    // { t, X, Y } posiciones en la pista
     const g0 = groundOf(cal, [cx / VW, cy / VH, r / VW]); if (g0) hist.push({ t: seed.t, X: g0[0], Y: g0[1] });
-    push(seed.t, [cx / VW, cy / VH, r / VW, 1], out.tape ? yellowFraction(C.img, CW / 2, CH / 2, WR) : null, null);
+    push(seed.t, [cx / VW, cy / VH, r / VW, 1], out.tape ? tapeFraction(C.img, CW / 2, CH / 2, WR, HUE) : null, null);
     if (mode === 'barrido') prevGray = grayCrop(C.img, CW / 2, CH / 2, WR);
     const maxLost = SW_MODE ? 4 * rate : Math.round(rate * 0.6);
     // predicción en la pista: recta ajustada al último 0,7 s (una piedra no acelera ni frena de golpe)
@@ -264,23 +285,32 @@ export async function analyzeThrow(blob, seed, cal, { fps = 30, mode = 'piedra',
       }
       let sw = null;
       if (mode === 'barrido') { const gc = grayCrop(C.img, best.x, best.y, best.r); if (prevGray) sw = sweepMotion(prevGray, gc); prevGray = gc; }
-      push(t, [cx / VW, cy / VH, r / VW, Math.round(best.raw * 100) / 100], out.tape ? yellowFraction(C.img, best.x, best.y, best.r) : null, sw);
+      push(t, [cx / VW, cy / VH, r / VW, Math.round(best.raw * 100) / 100], out.tape ? tapeFraction(C.img, best.x, best.y, best.r, HUE) : null, sw);
       const g = groundOf(cal, [cx / VW, cy / VH, r / VW]);
       if (g) {
         hist.push({ t, X: g[0], Y: g[1] });
         while (hist.length > 4 * rate) hist.shift();
         if (g[1] < PISTA.BACK_NEAR - STONE_R) { out.end = 'pasa la back line (fuera de juego)'; break; }
-        // se para: la posición en la pista no cambia más de 3 cm en 1,5 s
-        const old = hist.filter(h => !h.pred && t - h.t <= 1.5);
-        if (k > rate * 3 && old.length && t - old[0].t > 1.4 && old.every(h => Math.hypot(h.X - g[0], h.Y - g[1]) < 0.03)) { out.end = 'piedra parada'; break; }
+        // se para: la posición en la pista no cambia más de 3 cm en 2 s
+        const old = hist.filter(h => !h.pred && t - h.t <= STOP_SEC);
+        if (k > rate * 3 && old.length && t - old[0].t > STOP_SEC - 0.1 && old.every(h => Math.hypot(h.X - g[0], h.Y - g[1]) < 0.03)) { out.end = 'piedra parada'; break; }
       }
       if (k % 3 === 0) { onProgress?.(k / n, `Siguiendo la piedra… ${Math.round(t - seed.t)} s`); await new Promise(res => setTimeout(res, 0)); }
     }
+    // el vídeo se acaba con la piedra (casi) quieta: se da por parada ahí
+    if (out.end === 'fin del vídeo' && stillAtEnd(hist)) out.end = 'piedra parada (al acabar el vídeo)';
     while (out.pts.length > 1 && !out.pts[out.pts.length - 1]) { for (const a of [out.times, out.pts, out.sweep.izq, out.sweep.der, out.brooms.izq, out.brooms.der, ...(out.tape ? [out.tape] : [])]) a.pop(); }
     return out;
   } finally {
     v.removeAttribute('src'); v.load(); URL.revokeObjectURL(url);
   }
+}
+const STOP_SEC = 2;
+// ¿la piedra estaba casi quieta al final? (menos de 8 cm en el último medio segundo)
+function stillAtEnd(hist) {
+  const real = hist.filter(h => !h.pred); if (real.length < 3) return false;
+  const L = real[real.length - 1], W = real.filter(h => L.t - h.t <= 0.5);
+  return W.length >= 2 && L.t - W[0].t >= 0.3 && W.every(h => Math.hypot(h.X - L.X, h.Y - L.Y) < 0.08);
 }
 function stdOf(f) { let m = 0, m2 = 0; for (let i = 0; i < f.length; i++) { m += f[i]; m2 += f[i] * f[i]; } m /= f.length; return Math.sqrt(Math.max(0, m2 / f.length - m * m)); }
 function toRGBA(f, w, h) { const d = new Uint8ClampedArray(w * h * 4); for (let p = 0; p < w * h; p++) { d[p * 4] = f[p * 3]; d[p * 4 + 1] = f[p * 3 + 1]; d[p * 4 + 2] = f[p * 3 + 2]; d[p * 4 + 3] = 255; } return d; }
@@ -351,7 +381,9 @@ export function summarizeThrow(shot, cal) {
   if (res.farHog && res.nearHog) res.hogHog = { dt: (res.nearHog.t - res.farHog.t) / 1000, v: HOG_TO_HOG / ((res.nearHog.t - res.farHog.t) / 1000) };
   const li = valid[valid.length - 1];
   res.last = at(li);
-  const stopped = /parada/.test(shot.end);
+  const lastSp = speed[li];
+  const stopped = /parada/.test(shot.end) || (shot.end === 'fin del vídeo' && lastSp != null && lastSp < 0.12 && res.duration > 3);
+  if (stopped && !/parada/.test(shot.end)) res.end = 'piedra parada (al acabar el vídeo)';
   if (stopped) {
     // instante de parada: primera vez que la velocidad baja de 5 cm/s (si no, el último punto)
     let si = li; for (const i of valid) if (tm[i] > (res.nearHog?.t ?? res.release.t) && speed[i] != null && speed[i] < 0.05) { si = i; break; }
@@ -367,9 +399,9 @@ export function summarizeThrow(shot, cal) {
   const sp = speed.filter(x => x != null);
   res.vmax = sp.length ? Math.max(...sp) : null;
   res.profile = valid.map(i => [Gs[i][1], latOf(Gs[i][0]) * 100, tm[i]]);
-  // vueltas con la tira amarilla
+  // vueltas con la tira de color
   if (shot.tape) {
-    const R = countRotations(tm, shot.tape);
+    const R = countRotations(tm, detrendTape(tm, shot.tape));
     if (R && R.times.length >= 2) {
       const app = R.times, rps = R.rps;
       const ph = t => phaseAt(app, t);
@@ -471,3 +503,34 @@ export function drawThrow(ctx, o, shot, t, { trail = true, active = true } = {})
   ctx.restore();
 }
 export { imageOfGround };
+
+// ---------- Aviso de formato: vídeo en vertical o con bandas negras ----------
+// Mira un fotograma: columnas (o filas) del borde casi negras y sin detalle = bandas.
+export function formatIssue(video) {
+  const vw = video.videoWidth, vh = video.videoHeight;
+  if (!vw || !vh) return null;
+  const W = 160, H = Math.max(2, Math.round(W * vh / vw));
+  let bars = { l: 0, r: 0, t: 0, b: 0 };
+  try {
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(video, 0, 0, W, H);
+    const d = x.getImageData(0, 0, W, H).data, L = (i, j) => { const k = (j * W + i) * 4; return 0.299 * d[k] + 0.587 * d[k + 1] + 0.114 * d[k + 2]; };
+    const dark = vals => { let m = 0, m2 = 0; for (const v of vals) { m += v; m2 += v * v; } m /= vals.length; return m < 18 && Math.sqrt(Math.max(0, m2 / vals.length - m * m)) < 6; };
+    const col = i => { const a = []; for (let j = 0; j < H; j++) a.push(L(i, j)); return a; };
+    const row = j => { const a = []; for (let i = 0; i < W; i++) a.push(L(i, j)); return a; };
+    while (bars.l < W / 2 && dark(col(bars.l))) bars.l++;
+    while (bars.r < W / 2 && dark(col(W - 1 - bars.r))) bars.r++;
+    while (bars.t < H / 2 && dark(row(bars.t))) bars.t++;
+    while (bars.b < H / 2 && dark(row(H - 1 - bars.b))) bars.b++;
+    if (bars.l >= W / 2) return null;   // fotograma negro: no se puede saber
+  } catch (e) { /* sin acceso a los píxeles */ }
+  const useW = (W - bars.l - bars.r) / W, useH = (H - bars.t - bars.b) / H;
+  const portrait = vh > vw * 1.05, side = useW < 0.85, top = useH < 0.85;
+  if (!portrait && !side && !top) return null;
+  return { portrait, bars: side || top, useful: Math.round(useW * useH * 100) };
+}
+export function formatIssueText(f) {
+  if (!f) return '';
+  const what = f.portrait ? 'Este vídeo está grabado en vertical' : 'Este vídeo tiene bandas negras';
+  return `${what}${f.useful < 95 ? `: solo se aprovecha el ${f.useful} % de la imagen` : ''}. La parte lejana de la pista (hog de salida, liberación) se mide con menos precisión. Para la próxima, graba en horizontal y a pantalla completa.`;
+}

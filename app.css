@@ -292,3 +292,46 @@ body.has-gate { overflow: hidden; }
 
 .pz-vids { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
 .pz-vids .field { flex: 1 1 220px; }
+
+/* Zoom con dos dedos, rueda o botones */
+.stage--live.is-userzoom { touch-action: none; }
+.zoombar { position: absolute; right: 8px; top: 8px; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.zoombar button { width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(255,255,255,.35); background: rgba(15,20,26,.62); color: #fff; font: 600 20px/1 system-ui, sans-serif; padding: 0; cursor: pointer; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.zoombar button:disabled { opacity: .35; cursor: default; }
+.zoombar [data-zlv] { width: auto; min-width: 36px; height: 24px; border-radius: 12px; font-size: 12px; font-weight: 700; padding: 0 6px; background: var(--accent, #1f6feb); border-color: transparent; }
+.zoombar button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@media (hover: hover) { .zoombar { opacity: .55; transition: opacity .15s; } .stage--live:hover .zoombar, .zoombar:focus-within { opacity: 1; } }
+
+/* Modo en directo (grabar con la cámara) */
+.live { position: fixed; inset: 0; z-index: 90; background: #000; color: #fff; display: grid; grid-template-rows: auto 1fr auto; grid-template-areas: "bar" "stage" "ctrl"; }
+body.has-live { overflow: hidden; }
+.live__bar { grid-area: bar; display: flex; align-items: center; gap: 10px; padding: calc(env(safe-area-inset-top) + 8px) 12px 8px; background: rgba(15,20,26,.9); }
+.live__info { font-weight: 700; color: #cfd8e3; }
+.live__count { margin-left: auto; color: #cfd8e3; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.live__stage { grid-area: stage; position: relative; min-height: 0; }
+.live__video, .live__overlay { position: absolute; inset: 0; width: 100%; height: 100%; }
+.live__video { object-fit: contain; background: #000; }
+.live__overlay { pointer-events: none; }
+.live__msg { position: absolute; left: 12px; right: 12px; top: 12px; padding: 8px 12px; border-radius: 10px; background: rgba(15,20,26,.8); font-size: 14px; text-align: center; }
+.live__msg[hidden] { display: none; }
+.live__rec { position: absolute; right: 12px; bottom: 12px; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: rgba(214,40,40,.9); font-weight: 700; font-variant-numeric: tabular-nums; }
+.live__rec[hidden] { display: none; }
+.live__dot { width: 9px; height: 9px; border-radius: 50%; background: #fff; animation: liveBlink 1s steps(2) infinite; }
+@keyframes liveBlink { 50% { opacity: .2; } }
+.live__ctrl { grid-area: ctrl; display: grid; grid-template-columns: 1fr auto; grid-template-areas: "opts shut" "hint hint"; gap: 8px 14px; align-items: center; padding: 10px 14px calc(env(safe-area-inset-bottom) + 10px); background: rgba(15,20,26,.9); }
+.live__opts { grid-area: opts; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; min-width: 0; }
+.live__opt { display: flex; flex-direction: column; gap: 3px; min-width: 150px; color: #cfd8e3; }
+.live__opt .input { min-height: 36px; padding: 4px 8px; }
+.live__opt input[type=range] { width: 100%; }
+.live__hint { grid-area: hint; margin: 0; color: #aab6c4; }
+.live__shutter { grid-area: shut; width: 72px; height: 72px; border-radius: 50%; border: 4px solid #fff; background: transparent; padding: 0; display: grid; place-items: center; cursor: pointer; }
+.live__shutter span { width: 54px; height: 54px; border-radius: 50%; background: #d62828; transition: all .15s; }
+.live__shutter.is-rec span { width: 28px; height: 28px; border-radius: 6px; }
+.live__shutter:disabled { opacity: .4; cursor: default; }
+.live__shutter:focus-visible { outline: 3px solid #5b9dff; outline-offset: 3px; }
+@media (orientation: landscape) and (max-height: 600px) {
+  .live { grid-template-columns: 1fr auto; grid-template-rows: auto 1fr; grid-template-areas: "bar bar" "stage ctrl"; }
+  .live__ctrl { grid-template-columns: 1fr; grid-template-areas: "shut" "opts" "hint"; justify-items: center; width: 210px; overflow: auto; align-content: center; }
+  .live__opt { min-width: 0; width: 100%; }
+  .live__hint { display: none; }
+}

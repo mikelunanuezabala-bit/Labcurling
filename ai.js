@@ -238,7 +238,7 @@ export function mountAi(host, ctx) {
     const svg = el.querySelector('svg');
     const seekAt = e => { const b = svg.getBoundingClientRect(); const x = Math.min(1, Math.max(0, (e.clientX - b.left) / b.width)); player.pause(); player.seek(x * D); };
     let down = false;
-    svg.onpointerdown = e => { down = true; svg.setPointerCapture?.(e.pointerId); seekAt(e); };
+    svg.onpointerdown = e => { down = true; try { svg.setPointerCapture(e.pointerId); } catch (er) { /* puntero ya suelto */ } seekAt(e); };
     svg.onpointermove = e => { if (down) seekAt(e); };
     svg.onpointerup = () => { down = false; };
     live();
@@ -375,7 +375,7 @@ export function mountAi(host, ctx) {
 
   function onDown(e) {
     e.preventDefault();
-    cv.setPointerCapture?.(e.pointerId);
+    try { cv.setPointerCapture(e.pointerId); } catch (er) { /* puntero ya suelto */ }
     const n = toNorm(e);
     if (interaction === 'fix') {
       const i = indexAt(rec, player.currentTime), p = pointsAt(rec, i);

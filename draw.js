@@ -181,7 +181,7 @@ export class DrawController {
   _down(e) {
     if (!this.active) return;
     e.preventDefault();
-    this.c.setPointerCapture?.(e.pointerId);
+    try { this.c.setPointerCapture(e.pointerId); } catch (er) { /* puntero ya suelto */ }
     const p = this._pt(e), st = this.getStyle();
     if (st.tool === 'angle' && this.phase === 1 && this.draft) {
       this.draft.points[2] = p; this.dragging = true; this.onDraft(this.draft); return;

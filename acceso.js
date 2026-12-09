@@ -35,7 +35,7 @@ function build() {
   const g = document.createElement('div');
   g.id = 'gate'; g.className = 'gate'; g.setAttribute('role', 'dialog'); g.setAttribute('aria-modal', 'true'); g.setAttribute('aria-labelledby', 'gate-title');
   g.innerHTML = `<div class="gate__in">
-    <div class="gate__head"><img src="icon-192.png" alt=""><div><h1 class="t-lg" id="gate-title" style="margin:0">Lab Curling</h1><span class="t-sm t-muted">Acceso con cuenta</span></div></div>
+    <div class="gate__head"><img src="icon-v2-192.png" alt=""><div><h1 class="t-lg" id="gate-title" style="margin:0">Lab Curling</h1><span class="t-sm t-muted">Acceso con cuenta</span></div></div>
     <div data-v="load" class="gate__v"><p class="t-sm" data-loadm role="status">Comprobando tu acceso…</p></div>
     <div data-v="login" class="gate__v" hidden>
       <button class="btn btn--secondary btn--block" data-google><b aria-hidden="true">G</b> Entrar con Google</button>
@@ -140,6 +140,8 @@ async function fb() {
   return FBX;
 }
 const isAdmin = u => !!u && u.email === ADMIN && u.emailVerified;
+// Estados de la cuenta en Stats Curling: cualquier zona aprobada (Stats, Plan Nacional o las dos) da acceso a Lab Curling.
+const OK_ST = ['approved', 'stats', 'statspend', 'bench', 'benchpend'], WAIT_ST = ['pending', 'pendbench'];
 async function profile(u, d) {
   const { F, db } = FBX;
   await F.setDoc(F.doc(db, 'users', u.uid), { email: u.email, name: d.name, club: d.club, role: d.role, status: isAdmin(u) ? 'approved' : 'pending', createdAt: F.serverTimestamp(), lastSeen: F.serverTimestamp(), privacyAt: F.serverTimestamp() });
@@ -160,8 +162,8 @@ async function check(u) {
       else { view('prof'); document.getElementById('gp-name').value = u.displayName || ''; document.querySelector('#gate [data-pmail]').textContent = u.email; return; }
     }
     const d = s.data();
-    if (d.status === 'approved') { enter(u, d); F.updateDoc(ref, { lastSeen: F.serverTimestamp() }).catch(() => {}); }
-    else if (d.status === 'pending') { clearCache(); onChange(null); view('wait'); document.querySelector('#gate [data-wmail]').textContent = u.email; }
+    if (OK_ST.includes(d.status)) { enter(u, d); F.updateDoc(ref, { lastSeen: F.serverTimestamp() }).catch(() => {}); }
+    else if (WAIT_ST.includes(d.status)) { clearCache(); onChange(null); view('wait'); document.querySelector('#gate [data-wmail]').textContent = u.email; }
     else { clearCache(); onChange(null); view('no', d.status === 'rejected' ? 'Tu solicitud no ha sido aprobada.' : 'Tu acceso está desactivado.'); }
   } catch (e) {
     const c = session();

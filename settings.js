@@ -5,7 +5,7 @@ import { icon } from './icons.js';
 import { exportFull, exportDataOnly, restore, backupStatus } from './backup.js';
 import { session, logout, STATS_URL } from './acceso.js';
 
-export const APP_VERSION = '2.2.0';
+export const APP_VERSION = '2.3.0';
 const stamp = () => new Date().toISOString().slice(0, 10);
 
 // Copia completa (o de un deportista) con barra de progreso y botón para guardarla/compartirla.
@@ -88,7 +88,7 @@ export async function renderSettings() {
           <h2 class="t-sm" style="margin:0;font-weight:700">Cuenta</h2>
           <span class="t-sm">${ses ? `Sesión: ${esc(ses.email)}` : 'Sin sesión'}</span>
           <p class="t-xs t-muted" style="margin:0">La misma cuenta sirve para Lab Curling y Stats Curling. ${ses?.admin ? 'Las solicitudes de acceso se aprueban en Stats Curling, en «Usuarios (administrador)».' : ''}</p>
-          <div class="wrap">${ses?.admin ? `<a class="btn btn--secondary btn--sm" href="${STATS_URL}">${icon('users')}Gestionar usuarios en Stats Curling</a>` : ''}${ses ? `<button class="btn btn--ghost btn--sm" data-logout>${icon('log-out')}Cerrar sesión</button>` : ''}</div>
+          <div class="wrap">${ses?.admin ? `<a class="btn btn--secondary btn--sm" href="${STATS_URL}">${icon('users')}Gestionar usuarios en Stats Curling</a>` : `<a class="btn btn--secondary btn--sm" href="${STATS_URL}">${icon('chart-column')}Abrir Stats Curling</a>`}${ses ? `<button class="btn btn--ghost btn--sm" data-logout>${icon('log-out')}Cerrar sesión</button>` : ''}</div>
         </section>
         <section class="card ${bk.due ? 'card--warn' : ''}">
           <h2 class="t-sm" style="margin:0;font-weight:700">Copia de seguridad</h2>

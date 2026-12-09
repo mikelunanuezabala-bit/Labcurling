@@ -14,7 +14,7 @@ Funciona en el navegador del móvil o del ordenador, sin cuentas y sin pagar nad
 
 Igual que en Stats Curling: la primera vez se entra con Google o con correo y contraseña, o se pide acceso (nombre, club o federación y función, con el aviso de privacidad). La cuenta queda **pendiente** hasta que el administrador la aprueba.
 
-- **Es la misma cuenta y la misma aprobación que en Stats Curling** (mismo proyecto de Firebase). Quien ya está aprobado en Stats Curling entra aquí directamente, y si ya ha entrado en una de las dos apps en ese móvil, en la otra no tiene que volver a escribir nada.
+- **Es la misma cuenta y la misma aprobación que en Stats Curling** (mismo proyecto de Firebase). Quien tiene aprobada cualquier zona de Stats Curling (Estadísticas, Plan Nacional o las dos) entra aquí directamente; no hay que aprobar Lab Curling por separado, y si ya ha entrado en una de las dos apps en ese móvil, en la otra no tiene que volver a escribir nada.
 - Las solicitudes se aprueban, rechazan o desactivan en **Stats Curling → Usuarios (administrador)**. En Lab Curling, en **Ajustes → Cuenta**, el administrador tiene un botón que lleva allí.
 - Solo viaja la cuenta: los vídeos, análisis y datos se quedan en el dispositivo.
 - Después de la primera entrada aprobada, la app abre también sin internet.
@@ -89,29 +89,38 @@ En Inicio, sección **Partido** → **Nuevo partido**: nombre, lugar, calle, fec
 
 ### Enlace con Stats Curling
 
-En la ficha de un tiro, **Vincular con Stats Curling** muestra los tiros del partido abierto en Stats Curling; eliges el que corresponde y Lab Curling copia sus datos (end, piedra, equipo, jugador, tipo, rotación, puntuación). Desde ese momento Stats Curling ve la fuerza y el barrido de ese tiro: aparecen en su lista de tiros (🔬 Lab Curling) y en columnas nuevas de su Excel. Para que funcione, las dos apps tienen que estar en la misma cuenta de GitHub y abrirse en el mismo navegador del móvil. Hay que subir también la versión nueva de Stats Curling que va aparte.
+En la ficha de un tiro, **Vincular con Stats Curling** muestra los tiros del partido abierto en Stats Curling; eliges el que corresponde y Lab Curling copia sus datos (end, piedra, equipo, jugador, tipo, rotación, puntuación). Desde ese momento Stats Curling ve la fuerza y el barrido de ese tiro: aparecen en su lista de tiros (🔬 Lab Curling: hog a hog, fuerza, barrido y distancia al botón) y en columnas nuevas al final de su Excel (de la V a la AB, solo si hay datos de Lab). Para que funcione, las dos apps tienen que estar en la misma cuenta de GitHub y abrirse en el mismo navegador del móvil.
+
+Las dos apps forman un conjunto: en Stats Curling, la tarjeta **Lab Curling** del inicio abre esta app; en Lab Curling, el botón de gráfica de barras de arriba (y **Ajustes → Cuenta**) abre Stats Curling. Mismos colores, mismo estilo de icono y la misma cuenta.
 
 ## Piedra y barrido
 
 La cámara va **siempre en el mismo sitio**: en el hack contrario, sobre la línea central, mirando hacia quien lanza. Como las medidas de la pista son oficiales, la app convierte cada punto del vídeo en metros de pista.
 
-En Inicio, sección **Piedra y barrido** → **Nueva sesión**: nombre, lugar, calle y fecha. Después eliges **uno o varios vídeos** de lanzamientos (todos grabados sin mover la cámara).
+En Inicio, sección **Piedra y barrido** → **Nueva sesión**: nombre, lugar, calle, fecha, **color de la tira** y de dónde salen los vídeos: **elegir vídeos ya grabados** (uno o varios, todos sin mover la cámara) o **grabar en directo**.
+
+**Color de la tira:** amarillo, verde, azul, rosa o naranja. Elige uno **distinto del color del asa** (si las asas son amarillas, usa cinta verde o rosa). Además, la app mira solo la cara del granito que da a la cámara y descuenta lo que no cambia con las vueltas, así que un asa del mismo color molesta poco. Se cambia en ⋮ → Datos de la sesión.
+
+**Grabar en directo:** la app abre la cámara trasera a pantalla completa (4K a 30 fps por defecto; se puede elegir 1080p o 60 fps y, si el móvil lo permite, el zoom de la cámara). Si la sesión ya está calibrada, dibuja encima las casas y las hog de la calibración: mueve el móvil hasta que coincidan con las de la pista y la cámara queda exactamente igual que el primer día. Sin calibrar, enseña la línea central como guía. Pulsa el botón rojo antes de que suelten la piedra y otra vez cuando se pare: cada grabación entra en la sesión como un vídeo más. **Terminar** vuelve a la sesión. Mientras graba, la pantalla no se apaga; si sales de la app, para y guarda lo grabado. También está en el panel (**Grabar en directo**) y en ⋮.
+
+**Aviso de formato:** si un vídeo está grabado en vertical o tiene bandas negras a los lados, la app lo avisa: se aprovecha menos imagen y la parte lejana de la pista se mide peor. Graba siempre en horizontal y a pantalla completa.
 
 La sesión tiene **una sola calibración** para todos sus vídeos. Con **Vídeo de la sesión** cambias de vídeo; con **Añadir vídeos** sumas más lanzamientos a la misma sesión y calibración. Desde ⋮ puedes **Quitar** un vídeo. Si mueves la cámara, crea otra sesión (o calibra de nuevo).
 
 1. **Calibrar pista** (una vez por sesión, en cualquiera de sus vídeos): tocas 6 puntos que se ven siempre desde el hack: los bordes izquierdo y derecho de la casa cercana sobre su línea de tee, el cruce de la línea central con las dos hog, y los bordes izquierdo y derecho de la casa lejana sobre su línea de tee. Mantén el dedo: sale una **lupa** con una cruz para ajustar el punto; al soltar, queda puesto. **Deshacer punto** quita el último. La app dibuja encima las casas (azul) y las hog (rojo): si coinciden con las de la pista, está bien.
 2. **Nuevo lanzamiento:** ve al momento en que se suelta la piedra, pulsa **Nuevo lanzamiento** y elige:
-   - **Sin barredores:** cuenta las vueltas con la **tira amarilla** ancha pegada en la banda de golpeo (el lateral de la piedra, no la running band de abajo).
+   - **Sin barredores:** cuenta las vueltas con la **tira de color** ancha pegada en la banda de golpeo (el lateral de la piedra, no la running band de abajo).
    - **Con barredores:** las escobas tapan la tira, así que mide el barrido.
-   Después mantén el dedo sobre el centro del granito (no el asa), ajusta con la lupa y suelta. El tamaño de la piedra lo pone la app. La sigue sola hasta que se para, sale de la imagen o pasa la back line. **Terminar aquí** corta cuando quieras y guarda lo hecho.
-3. **Zoom que sigue a la piedra:** con un lanzamiento elegido, el vídeo se amplía sobre la piedra cuando está lejos y va abriendo el plano al acercarse. Es un zoom sobre la grabación en 4K, así que las medidas no cambian. El vídeo que descargas sale igual.
+   Después mantén el dedo sobre el centro del granito (no el asa), ajusta con la lupa y suelta. El tamaño de la piedra lo pone la app. La sigue sola hasta que se para (2 segundos quieta), sale de la imagen o pasa la back line. Si el vídeo se acaba con la piedra quieta, también se da por parada ahí. **Terminar aquí** corta cuando quieras y guarda lo hecho.
+3. **Zoom con dos dedos:** en cualquier vídeo de la app (también al calibrar o dibujar) pellizca para ampliar y mueve los dos dedos para desplazarte. Los botones **+** y **−** de la esquina hacen lo mismo, y el número (por ejemplo **2,5×**) o un doble toque vuelven a ver el vídeo entero. En el ordenador, rueda del ratón con Ctrl o el pellizco del panel táctil. Es muy útil para tocar los puntos de la calibración con precisión.
+   **Zoom que sigue a la piedra:** con un lanzamiento elegido, el vídeo se amplía sobre la piedra cuando está lejos y va abriendo el plano al acercarse. Es un zoom sobre la grabación en 4K, así que las medidas no cambian. El vídeo que descargas sale igual.
 4. **Ficha** (izquierda y derecha siempre como se ven en la cámara):
    - Al soltarla: distancia a la línea central y metros antes de la hog.
    - Hog a hog y fuerza media; fuerza y distancia a la central en cada hog.
    - Dónde se para (distancia al botón, dentro o fuera de la casa, lado), tiempo de la hog a la parada y **curva**, con el giro que corresponde a esa curva (se propone en Datos; cámbialo si no es el bueno).
    - Sin barredores: **vueltas de hog a hog**, **vueltas de la hog hasta que se para** y **velocidad de giro** (vueltas por segundo). Si la tira no se ve en algún tramo, la cifra es una estimación con el ritmo medido y lo indica.
    - Con barredores: para cada barredor, frecuencia media y máxima, número de barridos, segundos barriendo y en qué tramo de la pista; barridos en total; dónde va cada escoba respecto a la piedra (orientativo). **Barredores (IA)** mide la inclinación del tronco y el ángulo del palo.
-   - Gráficas: la pista entera vista desde arriba con la misma orientación que la cámara (su casa abajo, quien lanza arriba) y la parábola ampliada al lado, la fuerza en el tiempo y la tira amarilla o el barrido, con las hog marcadas.
+   - Gráficas: la pista entera vista desde arriba con la misma orientación que la cámara (su casa abajo, quien lanza arriba) y la parábola ampliada al lado, la fuerza en el tiempo y la tira o el barrido, con las hog marcadas.
 5. **Datos:** deportista que lanza (de los de Biomecánica), tipo de tiro, rotación y notas.
 6. **Exportar:** **Vídeo** del lanzamiento (con zoom, trayectoria, líneas y datos en directo) y **Exportar tabla** (CSV para Excel).
 7. **Corregir piedra:** si se pierde, ve a ese fotograma, pulsa **Corregir piedra**, tócala y la app sigue desde ahí.
@@ -121,7 +130,7 @@ Comprobado con vídeos de prueba de cámara en perspectiva real (1080p) y la ver
 - Hog a hog: error de menos de 0,1 s.
 - Fuerza en las hog: error del 2 al 5 %.
 - Punto donde se para: error de unos 2 cm.
-- Vueltas hog a hog y hog a parada: error de menos de 0,05.
+- Vueltas hog a hog y hog a parada: error de menos de 0,05 (también con el asa del mismo color que la tira).
 - Con barredores tapando la piedra: frecuencia de cada barredor exacta, hog a hog bien y barridos algo por debajo de los reales (cuando la piedra está muy lejos, las escobas casi no se distinguen).
 
 Falta comprobarlo con vídeos reales. Con la piedra lejos la tira se ve con pocos píxeles: cuanto más ancha, mejor. Una tira en la piedra vale para entrenar; en competición no estará permitida.

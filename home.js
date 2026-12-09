@@ -6,6 +6,7 @@ import { gridHtml } from './grid.js';
 import { importVideos } from './actions.js';
 import { backupStatus } from './backup.js';
 import { matchesBody, newMatch } from './pantalla-partido.js';
+import { STATS_URL } from './acceso.js';
 
 export async function athleteForm(a = {}) {
   return fieldSheet(a.id ? 'Editar deportista' : 'Nuevo deportista', [
@@ -45,7 +46,8 @@ export async function renderHome(tab) {
     }
     root.innerHTML = `
       <header class="header">
-        <img class="brand__icon" src="icon-192.png" alt=""><h1 class="t-display header__title brand"><span class="brand__lab">Lab</span> Curling</h1>
+        <img class="brand__icon" src="icon-v2-192.png" alt=""><h1 class="t-display header__title brand"><span class="brand__lab">Lab</span> Curling</h1>
+        <a class="ibtn ibtn--stats" href="${STATS_URL}" aria-label="Ir a Stats Curling" title="Stats Curling">${icon('chart-column')}</a>
         <a class="ibtn" href="#/papelera" aria-label="Papelera">${icon('trash-2')}</a>
         <a class="ibtn" href="#/ajustes" aria-label="Ajustes">${icon('settings')}</a>
       </header>

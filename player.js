@@ -6,6 +6,7 @@ import { fmtTime, esc } from './ui.js';
 import { makeVideoEl } from './media.js';
 
 export const RATES = [1, 0.5, 0.25, 0.125, 2];
+const MAX_ZOOM = 8;
 export const rateLabel = r => ({ 1: '1×', 0.5: '½×', 0.25: '¼×', 0.125: '⅛×', 2: '2×' }[r] || r + '×');
 const rateSpoken = r => ({ 1: 'normal', 0.5: 'la mitad', 0.25: 'un cuarto', 0.125: 'un octavo', 2: 'doble' }[r]);
 
@@ -21,7 +22,7 @@ export class Player extends Emitter {
     super();
     this.meta = meta;
     this.fps = meta.fps || 30;
-    this.anns = []; this.temp = []; this.draft = null; this.calib = null; this.markers = []; this.view = null;
+    this.anns = []; this.temp = []; this.draft = null; this.calib = null; this.markers = []; this.autoView = null; this.userView = null;
     this.loop = false; this._dirty = true;
     this.overlays = [];   // capas extra (esqueleto de la IA): fn(ctx, o, t)
     this.url = URL.createObjectURL(blob);
@@ -47,6 +48,7 @@ export class Player extends Emitter {
     this._ro = new ResizeObserver(() => this._resize());
     this._ro.observe(this.stage);
     this._scrubSetup();
+    this._zoomSetup();
     const tick = () => {
       if (this._dead) return;
       // se limpia antes de dibujar: si alguien pide otro repintado durante 'time' (p. ej. el zoom virtual), no se pierde
@@ -71,15 +73,31 @@ export class Player extends Emitter {
     const y = Math.min(base.y, Math.max(base.y + base.h - h, b.height / 2 - V.cy * h));
     return { x, y, w, h, base };
   }
-  // Zoom virtual: v = { cx, cy (centro, 0–1 del vídeo), z (aumento ≥ 1) } o null para ver el vídeo entero.
+  // Zoom: el que pone la persona con dos dedos (userView) manda sobre el automático (setView, p. ej. seguir a la piedra).
+  get view() { return this.userView || this.autoView; }
+  get zoom() { const V = this.view; return V && V.z > 1.001 ? V.z : 1; }
+  // Zoom virtual automático: v = { cx, cy (centro, 0–1 del vídeo), z (aumento ≥ 1) } o null para ver el vídeo entero.
   setView(v) {
     const same = (a, b) => (!a && !b) || (a && b && Math.abs(a.cx - b.cx) < 1e-4 && Math.abs(a.cy - b.cy) < 1e-4 && Math.abs(a.z - b.z) < 1e-3);
-    if (same(this.view, v)) return;
-    this.view = v && v.z > 1.001 ? { ...v } : null;
-    this._applyView(); this._dirty = true;
+    const nv = v && v.z > 1.001 ? { ...v } : null;
+    if (same(this.autoView, nv)) return;
+    this.autoView = nv;
+    if (!this.userView) { this._applyView(); this._dirty = true; }
   }
+  // Zoom de la persona. null = quitarlo (vuelve el automático, o el vídeo entero).
+  setUserView(v) {
+    if (v && v.z <= 1.001) v = null;
+    if (v) {   // que el vídeo siga cubriendo el escenario: se corrige el centro con el rectángulo ya ajustado
+      this.userView = { cx: v.cx, cy: v.cy, z: Math.min(MAX_ZOOM, v.z) };
+      const b = this.stage.getBoundingClientRect(), r = this.rect();
+      if (r.w) this.userView = { z: this.userView.z, cx: (b.width / 2 - r.x) / r.w, cy: (b.height / 2 - r.y) / r.h };
+    } else this.userView = null;
+    this._applyView(); this._dirty = true; this._zoomUi(); this.emit('zoom', this.zoom);
+  }
+  resetZoom() { if (this.userView) this.setUserView(null); }
   _applyView() {
     const r = this.rect();
+    this.stage.classList.toggle('is-zoomed', !!r.base);
     if (!r.base) { this.video.style.transform = ''; return; }
     const z = r.w / r.base.w;
     this.video.style.transformOrigin = '0 0';
@@ -135,7 +153,7 @@ export class Player extends Emitter {
       x0 = e.clientX; f0 = this.frame; this._moved = false;
     });
     this.stage.addEventListener('pointermove', e => {
-      if (x0 == null) return;
+      if (x0 == null || this._pinch) { x0 = this._pinch ? null : x0; return; }
       const df = Math.round((e.clientX - x0) / 8);
       if (Math.abs(e.clientX - x0) > 6) this._moved = true;
       if (this._moved) { if (!this.paused) this.pause(); this.seek((f0 + df + 0.3) / this.fps); }
@@ -143,7 +161,81 @@ export class Player extends Emitter {
     const end = () => { x0 = null; };
     this.stage.addEventListener('pointerup', end);
     this.stage.addEventListener('pointercancel', end);
-    this.stage.addEventListener('dblclick', () => this.toggle());
+    this.stage.addEventListener('dblclick', e => { if (e.target.closest('.zoombar')) return; if (this.userView) this.resetZoom(); else this.toggle(); });
+  }
+  // Zoom con dos dedos (pellizcar para ampliar, mover los dos dedos para desplazarse), rueda o botones + / −.
+  // Funciona encima de cualquier herramienta: si un dedo ya había empezado a dibujar o marcar, eso se cancela.
+  _zoomSetup() {
+    const P = new Map();   // pointerId → { x, y }
+    const st = this.stage;
+    const mid = () => { const [a, b] = [...P.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) }; };
+    const local = e => { const b = st.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; };
+    // aplica un zoom z dejando el punto del vídeo pv (0–1) bajo el punto m del escenario
+    this._zoomAt = (z, pv, m) => {
+      const b = st.getBoundingClientRect(), base = contentRect(b.width, b.height, this.vw, this.vh);
+      z = Math.max(1, Math.min(MAX_ZOOM, z));
+      const w = base.w * z, h = base.h * z;
+      this.setUserView(z <= 1.001 ? null : { z, cx: pv.x + (b.width / 2 - m.x) / w, cy: pv.y + (b.height / 2 - m.y) / h });
+    };
+    const vidPt = m => { const r = this.rect(); return { x: (m.x - r.x) / r.w, y: (m.y - r.y) / r.h }; };
+    const down = e => {
+      if (e.pointerType === 'mouse' || e.target.closest('.zoombar')) return;
+      P.set(e.pointerId, local(e));
+      if (P.size === 2) {
+        // el primer dedo pudo empezar un trazo o un toque: se cancela
+        const first = [...P.keys()].find(k => k !== e.pointerId);
+        this._synth = true; try { this.canvas.dispatchEvent(new PointerEvent('pointercancel', { pointerId: first, bubbles: true })); } catch (er) { /* navegador antiguo */ } this._synth = false;
+        const m = mid();
+        this._pinch = { d0: Math.max(10, m.d), z0: this.zoom, pv: vidPt(m) };
+        this.emit('pinch', true);
+        e.stopPropagation(); e.preventDefault();
+      } else if (P.size > 2) { e.stopPropagation(); }
+    };
+    const move = e => {
+      if (!P.has(e.pointerId)) return;
+      P.set(e.pointerId, local(e));
+      if (this._pinch && P.size >= 2) {
+        e.stopPropagation(); e.preventDefault();
+        const m = mid(), p = this._pinch;
+        this._zoomAt(p.z0 * m.d / p.d0, p.pv, m);
+      }
+    };
+    const up = e => {
+      if (this._synth || !P.has(e.pointerId)) return;
+      P.delete(e.pointerId);
+      if (this._pinch) {
+        e.stopPropagation(); e.preventDefault();
+        if (P.size < 2) { const was = this._pinch; setTimeout(() => { if (this._pinch === was) { this._pinch = null; this.emit('pinch', false); } }, 0); if (!P.size) this._pinch = null; }
+      }
+    };
+    st.addEventListener('pointerdown', down, true);
+    st.addEventListener('pointermove', move, true);
+    st.addEventListener('pointerup', up, true);
+    st.addEventListener('pointercancel', up, true);
+    // rueda del ratón o pellizco del panel táctil (ctrl+rueda). Sin zoom, la rueda normal sigue moviendo la página.
+    st.addEventListener('wheel', e => {
+      if (!e.ctrlKey && !this.userView) return;
+      e.preventDefault();
+      const m = local(e), f = Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0025));
+      this._zoomAt(this.zoom * f, vidPt(m), m);
+    }, { passive: false });
+    // botones + / − y nivel (tocar el nivel = volver a ver el vídeo entero)
+    const bar = document.createElement('div');
+    bar.className = 'zoombar';
+    bar.innerHTML = `<button type="button" data-zin aria-label="Ampliar el vídeo">+</button><button type="button" data-zlv aria-label="Ver el vídeo entero" hidden></button><button type="button" data-zout aria-label="Reducir el vídeo" disabled>−</button>`;
+    st.appendChild(bar);
+    const centre = () => { const b = st.getBoundingClientRect(); return { x: b.width / 2, y: b.height / 2 }; };
+    bar.querySelector('[data-zin]').onclick = e => { e.stopPropagation(); const c = centre(); this._zoomAt(this.zoom * 1.5, vidPt(c), c); };
+    bar.querySelector('[data-zout]').onclick = e => { e.stopPropagation(); const c = centre(); this._zoomAt(this.zoom / 1.5, vidPt(c), c); };
+    bar.querySelector('[data-zlv]').onclick = e => { e.stopPropagation(); this.resetZoom(); };
+    bar.addEventListener('pointerdown', e => e.stopPropagation());
+    this._zoomUi = () => {
+      const z = this.userView ? this.userView.z : 1, lv = bar.querySelector('[data-zlv]');
+      lv.hidden = !this.userView; lv.textContent = (Math.round(z * 10) / 10).toString().replace('.', ',') + '×';
+      bar.querySelector('[data-zout]').disabled = !this.userView;
+      bar.querySelector('[data-zin]').disabled = z >= MAX_ZOOM - 0.01;
+      st.classList.toggle('is-userzoom', !!this.userView);
+    };
   }
   destroy() {
     this._dead = true; cancelAnimationFrame(this._raf); this._ro.disconnect();
@@ -247,7 +339,7 @@ export function mountControls(host, group, { linked = false } = {}) {
   q('[data-rate]').onclick = () => { const i = RATES.indexOf(group.rate); group.setRate(RATES[(i + 1) % RATES.length]); };
   // rueda de avance fino
   let fx = null, ff = 0;
-  fine.addEventListener('pointerdown', e => { fx = e.clientX; ff = group.frame; fine.setPointerCapture?.(e.pointerId); if (!group.paused) group.pause(); });
+  fine.addEventListener('pointerdown', e => { fx = e.clientX; ff = group.frame; try { fine.setPointerCapture(e.pointerId); } catch (er) { /* puntero ya suelto */ } if (!group.paused) group.pause(); });
   fine.addEventListener('pointermove', e => { if (fx == null) return; const df = Math.round((e.clientX - fx) / 12); group.seek((ff + df + 0.3) / group.fps); });
   fine.addEventListener('pointerup', () => { fx = null; });
   fine.addEventListener('keydown', e => { if (e.key === 'ArrowRight') { group.step(1); e.preventDefault(); } if (e.key === 'ArrowLeft') { group.step(-1); e.preventDefault(); } });
@@ -255,7 +347,7 @@ export function mountControls(host, group, { linked = false } = {}) {
   if (group.on && !linked) offs.push(group.on('markers', markers));
   state(); markers();
   const onKey = e => {
-    if (e.target.closest('input, textarea, select, [contenteditable]') || document.querySelector('.sheet-backdrop')) return;
+    if (e.target.closest('input, textarea, select, [contenteditable]') || document.querySelector('.sheet-backdrop') || document.body.classList.contains('has-live')) return;
     if (e.key === ' ') { e.preventDefault(); group.toggle(); }
     else if (e.key === 'ArrowRight') { e.preventDefault(); group.step(e.shiftKey ? 10 : 1); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); group.step(e.shiftKey ? -10 : -1); }

@@ -4,11 +4,12 @@ import { videos, matches, shots as shotsDb, athletes } from './db.js';
 import { readVideo, pickFiles } from './media.js';
 import { Player, mountControls } from './player.js';
 import { SHOT_TYPES, ROTATIONS, RINGS } from './match.js';
-import { analyzeThrow, summarizeThrow, throwTrack, makeCalib6, CALIB6, PISTA, STONE_R, followView, drawPista, drawThrow, sideTxt, latOf } from './piedra.js';
+import { analyzeThrow, summarizeThrow, throwTrack, makeCalib6, CALIB6, PISTA, STONE_R, followView, drawPista, drawThrow, sideTxt, latOf, TAPE_COLORS, tapeOf, formatIssue, formatIssueText } from './piedra.js';
 import { analyzeSweepers, sweeperSummary } from './pose.js';
 import { exportMp4, exportSupported } from './export.js';
 import { esc, toast, actions, confirmSheet, fieldSheet, sheet, shareFile, emptyState } from './ui.js';
 import { icon } from './icons.js';
+import { liveRecord, liveSupported } from './directo.js';
 
 const CALLES = ['A', 'B', 'C', 'D', 'E', 'F'].map(c => ({ value: c, label: 'Calle ' + c }));
 const fmt = (n, d = 2) => (n == null || !isFinite(n) ? '—' : n.toFixed(d).replace('.', ','));
@@ -23,9 +24,11 @@ const sessionForm = (m = {}) => fieldSheet(m.id ? 'Datos de la sesión' : 'Nueva
   { name: 'title', label: 'Sesión', value: m.title || '', hint: 'Por ejemplo: Draws de dentro, grupo nacional' },
   { name: 'place', label: 'Lugar (opcional)', value: m.place || '', hint: 'Por ejemplo: Jaca' },
   { name: 'calle', label: 'Calle', type: 'select', value: m.calle || 'A', options: CALLES },
-  { name: 'date', label: 'Fecha', type: 'date', value: (m.date || new Date().toISOString()).slice(0, 10) }
+  { name: 'date', label: 'Fecha', type: 'date', value: (m.date || new Date().toISOString()).slice(0, 10) },
+  ...(m.id ? [] : [{ name: 'source', label: 'Vídeos', type: 'select', value: 'files', options: [{ value: 'files', label: 'Elegir vídeos ya grabados' }, ...(liveSupported() ? [{ value: 'live', label: 'Grabar en directo con la cámara' }] : [])] }]),
+  { name: 'tape', label: 'Color de la tira', type: 'select', value: m.tape || 'amarillo', options: Object.entries(TAPE_COLORS).map(([value, c]) => ({ value, label: c.label })), hint: 'La cinta pegada en la banda de la piedra. Elige un color distinto del asa para que no se confundan.' }
 ], {
-  ok: m.id ? 'Guardar' : 'Elegir vídeos',
+  ok: m.id ? 'Guardar' : 'Continuar',
   validate: d => !d.title.trim() ? { title: 'Escribe un nombre para la sesión.' } : null
 });
 
@@ -51,11 +54,18 @@ async function importVideos(files, title) {
 export async function newPiedra() {
   const r = await sessionForm({});
   if (!r) return null;
+  const base = { section: 'piedra', setup: 'hack', title: r.title.trim(), place: r.place.trim(), calle: r.calle, date: r.date, fixed: true, tape: r.tape || 'amarillo' };
+  if (r.source === 'live') {
+    // sesión sin vídeos todavía: se abre la cámara al entrar
+    const m = await matches.save({ ...base, video_id: null, video_ids: [] });
+    try { sessionStorage.setItem('labPiedraLive:' + m.id, '1'); } catch (e) { /* sin almacenamiento */ }
+    return m;
+  }
   const files = await pickFiles({ multiple: true });
   if (!files?.length) return null;
   const ids = await importVideos(files, r.title.trim());
   if (!ids.length) return null;
-  return await matches.save({ section: 'piedra', setup: 'hack', title: r.title.trim(), place: r.place.trim(), calle: r.calle, date: r.date, fixed: true, tape: 'amarillo', video_id: ids[0], video_ids: ids });
+  return await matches.save({ ...base, video_id: ids[0], video_ids: ids });
 }
 
 // ---------- Pantalla de la sesión ----------
@@ -77,6 +87,32 @@ async function screen(id, wantVid, wantSel, go) {
   const root = document.getElementById('app');
   let m = await matches.get(id);
   const VIDS = vidsOf(m), lastKey = 'labPiedraVid:' + id;
+  const goLive = async () => {
+    document.querySelectorAll('video').forEach(x => x.pause());
+    const cal = m.calib6 ? makeCalib6(m.calib6.pts, m.calib6.aspect) : null;
+    const ids = await liveRecord({ cal, title: m.title, first: VIDS.length + 1 });
+    if (!ids.length) return false;
+    m = await matches.get(id);
+    const all = [...new Set([...vidsOf(m), ...ids])];
+    m = await matches.save({ ...m, video_id: all[0], video_ids: all });
+    go(ids[0], null);
+    return true;
+  };
+  const wantLive = (() => { try { const k = 'labPiedraLive:' + id, x = sessionStorage.getItem(k); sessionStorage.removeItem(k); return !!x; } catch (e) { return false; } })();
+  if (!VIDS.length) {
+    root.dataset.theme = 'dark'; document.documentElement.dataset.theme = 'dark';
+    root.innerHTML = `<header class="header header--dark"><a class="ibtn" href="#/piedra" aria-label="Volver">${icon('chevron-left')}</a><h1 class="t-sm header__title truncate" style="font-weight:700">${esc(m.title)}</h1><span></span></header>` +
+      emptyState('video', 'Sesión sin vídeos', 'Graba los lanzamientos en directo con la cámara del móvil o añade vídeos ya grabados.',
+        `${liveSupported() ? `<button class="btn btn--primary" data-live>${icon('video')}Grabar en directo</button>` : ''}<button class="btn btn--secondary" data-addfirst>${icon('plus')}Añadir vídeos</button>`);
+    const lb = root.querySelector('[data-live]'); if (lb) lb.onclick = goLive;
+    root.querySelector('[data-addfirst]').onclick = async () => {
+      const files = await pickFiles({ multiple: true }); if (!files?.length) return;
+      const ids = await importVideos(files, m.title); if (!ids.length) return;
+      m = await matches.save({ ...m, video_id: ids[0], video_ids: ids }); go(ids[0], null);
+    };
+    if (wantLive && liveSupported()) setTimeout(goLive, 50);
+    return () => {};
+  }
   let curVid = wantVid || (() => { try { return sessionStorage.getItem(lastKey); } catch (e) { return null; } })();
   if (!VIDS.includes(curVid)) curVid = VIDS[0];
   try { sessionStorage.setItem(lastKey, curVid); } catch (e) { /* sin almacenamiento */ }
@@ -108,7 +144,7 @@ async function screen(id, wantVid, wantSel, go) {
   const order = () => { list.sort((a, b) => (VIDS.indexOf(vidOf(a)) - VIDS.indexOf(vidOf(b))) || (a.t0 - b.t0)); };
   order();
   let sel = null, running = null, stopRef = null, interaction = null, calibPts = [], tap = null, pendingMode = 'piedra', fixShot = null;
-  let showTrail = true, showLines = true, follow = true;
+  let showTrail = true, showLines = true, follow = true, fmtIssue = null;
   const mkCal = () => (m.calib6 ? makeCalib6(m.calib6.pts, m.calib6.aspect) : null);
   const aspectOff = () => m.calib6 && player.vw && Math.abs(player.vw / player.vh - m.calib6.aspect) > 0.02;
   let CAL = mkCal();
@@ -165,11 +201,13 @@ async function screen(id, wantVid, wantSel, go) {
         <button class="btn btn--primary" data-new ${ok ? '' : 'disabled'}>${icon('circle')}Nuevo lanzamiento</button>
         <button class="btn btn--secondary btn--sm" data-calib>${icon('ruler')}${ok ? 'Calibrar de nuevo' : 'Calibrar pista'}</button>
       </div>
+      ${fmtIssue ? `<p class="t-xs ai__status is-warn" data-fmtwarn>${icon('triangle-alert')}${esc(formatIssueText(fmtIssue))}</p>` : ''}
       ${ok && aspectOff() ? `<p class="t-xs ai__status is-warn">${icon('triangle-alert')}Este vídeo tiene otro formato que el de la calibración. Grábalos todos igual o calibra de nuevo.</p>` : ''}
       <p class="t-xs ai__status ${ok ? '' : 'is-warn'}">${ok ? `Pista calibrada${precision > 15 ? ` · ${icon('triangle-alert')}los puntos no encajan del todo (±${precision} cm): repite la calibración con la lupa` : ''}.` : icon('triangle-alert') + 'Sin calibrar.'}</p>
       <div class="pz-vids">
         <div class="field"><label for="pz-vid">Vídeo de la sesión</label><select class="input" id="pz-vid" data-vid>${VIDS.map((x, k) => { const n = list.filter(s => vidOf(s) === x).length; return `<option value="${x}" ${x === curVid ? 'selected' : ''}>Vídeo ${k + 1} de ${VIDS.length} · ${n ? n + (n === 1 ? ' lanzamiento' : ' lanzamientos') : 'sin analizar'}</option>`; }).join('')}</select></div>
         <button class="btn btn--secondary btn--sm" data-addvids>${icon('plus')}Añadir vídeos</button>
+        ${liveSupported() ? `<button class="btn btn--secondary btn--sm" data-live>${icon('video')}Grabar en directo</button>` : ''}
       </div>
       <p class="t-xs t-muted" style="margin:0">La calibración vale para todos los vídeos de la sesión mientras la cámara no se mueva.</p>
       <div class="ai__row">
@@ -180,9 +218,10 @@ async function screen(id, wantVid, wantSel, go) {
     const on = (s, f) => { const el = P.querySelector(s); if (el) el.onclick = f; };
     on('[data-new]', () => newThrow());
     on('[data-addvids]', addVideos);
+    on('[data-live]', goLive);
     const vs = P.querySelector('[data-vid]'); if (vs) vs.onchange = () => go(vs.value, null);
     on('[data-calib]', startCalib);
-    on('[data-follow]', () => { follow = !follow; paintPanel(); updView(); player.redraw(); });
+    on('[data-follow]', () => { follow = !follow; if (follow) player.resetZoom(); paintPanel(); updView(); player.redraw(); });
     on('[data-trail]', () => { showTrail = !showTrail; paintPanel(); player.redraw(); });
     on('[data-lines]', () => { showLines = !showLines; paintPanel(); player.redraw(); });
   }
@@ -225,7 +264,7 @@ async function screen(id, wantVid, wantSel, go) {
     D.hidden = !s;
     if (!s) { D.innerHTML = ''; return; }
     const S = sumOf(s), n = list.indexOf(s) + 1, lb = s.labels || {}, isSw = s.mode === 'barrido', SW = sweeperSummary(s.sweepers);
-    const rot = S.rot, sw = S.sweep || {};
+    const rot = S.rot, sw = S.sweep || {}, TP = tapeOf(s.tapeColor || m.tape), tpName = TP.name;
     const swTxt = x => (x ? `${fmt(x.mean, 1)} ciclos/s de media (máx. ${fmt(x.max, 1)}) · ${x.strokes} barridos en ${fmt(x.secs, 1)} s${x.from != null ? ` · de ${fmt(x.from, 1)} m a ${fmt(x.to, 1)} m del botón` : ''}` : 'No se detecta');
     const broom = x => (x && (x.latCm != null || x.aheadCm != null) ? `${x.latCm != null ? toBtn(x.latCm) + ' de la piedra' : ''}${x.aheadCm != null ? ` · ${Math.round(x.aheadCm)} cm por delante` : ''}` : '—');
     const deg = a => (a == null ? '—' : Math.round(a) + '°');
@@ -239,7 +278,7 @@ async function screen(id, wantVid, wantSel, go) {
       ['Hog a parada', S.hogStop != null ? `${fmt(S.hogStop, 1)} s` : '—'],
       ['Curva', S.curl != null ? `${Math.round(Math.abs(S.curl))} cm hacia la ${S.curl > 0 ? 'derecha' : 'izquierda'} desde ${S.farHog ? 'la hog de salida' : 'la liberación'}${S.rotGuess ? ` · giro según la curva: ${S.rotGuess}` : ''}` : '—'],
       ...(!isSw ? [
-        ['Vueltas hog a hog', rot?.hogHog != null ? `${fmt(rot.hogHog, 1)}${rot.estHogHog ? ' (estimado con el ritmo medido)' : ''}` : 'No se ve la tira amarilla'],
+        ['Vueltas hog a hog', rot?.hogHog != null ? `${fmt(rot.hogHog, 1)}${rot.estHogHog ? ' (estimado con el ritmo medido)' : ''}` : `No se ve la ${tpName}`],
         ['Vueltas hog a parada', rot?.hogStop != null ? `${fmt(rot.hogStop, 1)}${rot.estHogStop ? ' (estimado)' : ''}` : '—'],
         ['Velocidad de giro', rot?.rps ? `${fmt(rot.rps, 2)} vueltas/s · una vuelta cada ${fmt(rot.secPerTurn, 1)} s` : '—'],
         ['Tira vista', rot ? `${rot.seen} ${rot.seen === 1 ? 'vez' : 'veces'} de frente` : '—']
@@ -260,7 +299,7 @@ async function screen(id, wantVid, wantSel, go) {
       <dl class="mt-dl">${rows.map(([a, b]) => `<div><dt class="t-xs t-muted">${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>
       ${S.profile ? `<h3 class="t-xs ai__subh">Trayectoria vista desde arriba</h3><div class="pz-top" data-top role="img"></div>` : ''}
       ${S.profile ? `<h3 class="t-xs ai__subh">Fuerza (velocidad)</h3><div class="mt-chart" data-spchart role="img"></div>` : ''}
-      ${!isSw && s.tape && rot?.seen ? `<h3 class="t-xs ai__subh">Tira amarilla (cada pico = una vuelta)</h3><div class="mt-chart" data-rotchart role="img"></div>` : ''}
+      ${!isSw && s.tape && rot?.seen ? `<h3 class="t-xs ai__subh">${tpName[0].toUpperCase() + tpName.slice(1)} (cada pico = una vuelta)</h3><div class="mt-chart" data-rotchart role="img"></div>` : ''}
       ${isSw ? `<h3 class="t-xs ai__subh">Frecuencia de barrido</h3><div class="mt-chart" data-swchart role="img"></div>` : ''}
       ${tags.length ? `<h3 class="t-xs ai__subh">Datos</h3><dl class="mt-dl mt-dl--tags">${tags.map(([a, b]) => `<div><dt class="t-xs t-muted">${esc(a)}</dt><dd>${esc(String(b))}</dd></div>`).join('')}</dl>` : ''}
       <div class="ai__row">
@@ -284,7 +323,7 @@ async function screen(id, wantVid, wantSel, go) {
     if (S.profile) { topView(D.querySelector('[data-top]'), s, S); chartSpeed(D.querySelector('[data-spchart]'), s, S); }
     if (!isSw && rot?.seen) {
       const t0 = s.times[0], t1 = s.times[s.times.length - 1], mx = Math.max(0.03, ...s.tape.filter(x => x != null));
-      axisChart(D.querySelector('[data-rotchart]'), t0, t1, [{ name: 'Tira amarilla', color: '#FFD618', pts: s.times.map((t, i) => [t, s.tape[i] == null ? null : s.tape[i] / mx * 100]) }], 100, ' %', `Presencia de la tira amarilla: ${rot.seen} apariciones`, [S.farHog?.t, S.nearHog?.t]);
+      axisChart(D.querySelector('[data-rotchart]'), t0, t1, [{ name: tpName, color: TP.css, pts: s.times.map((t, i) => [t, s.tape[i] == null ? null : s.tape[i] / mx * 100]) }], 100, ' %', `Presencia de la ${tpName}: ${rot.seen} apariciones`, [S.farHog?.t, S.nearHog?.t]);
     }
     if (isSw) {
       const t0 = s.times[0], t1 = s.times[s.times.length - 1];
@@ -385,7 +424,7 @@ async function screen(id, wantVid, wantSel, go) {
   async function newThrow() {
     if (!CAL) { toast('Calibra antes la pista.', { type: 'error' }); return; }
     const r = await actions('¿Cómo es este lanzamiento?', [
-      { id: 'piedra', label: 'Sin barredores · vueltas con la tira amarilla', icon: 'circle' },
+      { id: 'piedra', label: `Sin barredores · vueltas con la ${tapeOf(m.tape).name}`, icon: 'circle' },
       { id: 'barrido', label: 'Con barredores · frecuencia y escobas', icon: 'person-standing' }
     ]);
     if (r) startTap(r, null);
@@ -403,7 +442,7 @@ async function screen(id, wantVid, wantSel, go) {
       calibPts.length ? '<button class="btn btn--sm btn--secondary" data-undo>Deshacer punto</button>' : '');
     const u = q('[data-hint] [data-undo]'); if (u) u.onclick = () => { calibPts.pop(); calibHint(); player.redraw(); };
   }
-  function onDown(e) { e.preventDefault(); cv.setPointerCapture?.(e.pointerId); const [x, y] = toNorm(e); tap = { x, y }; player.redraw(); }
+  function onDown(e) { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (er) { /* puntero ya suelto */ } const [x, y] = toNorm(e); tap = { x, y }; player.redraw(); }
   function onMove(e) { if (!tap) return; const [x, y] = toNorm(e); tap = { x, y }; player.redraw(); }
   async function onUp() {
     if (!tap) return;
@@ -448,12 +487,12 @@ async function screen(id, wantVid, wantSel, go) {
     }
   }
   const runThrow = (seed, mode, fix) => longTask(fix ? 'Volviendo a seguir la piedra' : 'Analizando el lanzamiento', async (signal, onProgress) => {
-    const res = await analyzeThrow(blob, seed, CAL, { fps: player.fps, mode, signal, onProgress, stopRef });
+    const res = await analyzeThrow(blob, seed, CAL, { fps: player.fps, mode, signal, onProgress, stopRef, tape: m.tape || 'amarillo' });
     let rec;
     if (fix) {
       const cut = Math.round(seed.t * 1000), keep = fix.times.map((t, i) => (t < cut - 5 ? i : -1)).filter(i => i >= 0);
       const pick = (a, b) => [...keep.map(i => (a ? a[i] : null)), ...b];
-      rec = await shotsDb.save({ ...fix, times: pick(fix.times, res.times), pts: pick(fix.pts, res.pts), ...(res.tape ? { tape: pick(fix.tape, res.tape) } : {}), sweep: { izq: pick(fix.sweep?.izq, res.sweep.izq), der: pick(fix.sweep?.der, res.sweep.der) }, brooms: { izq: pick(fix.brooms?.izq, res.brooms.izq), der: pick(fix.brooms?.der, res.brooms.der) }, sweepers: null, end: res.end });
+      rec = await shotsDb.save({ ...fix, times: pick(fix.times, res.times), pts: pick(fix.pts, res.pts), ...(res.tape ? { tape: pick(fix.tape, res.tape) } : {}), sweep: { izq: pick(fix.sweep?.izq, res.sweep.izq), der: pick(fix.sweep?.der, res.sweep.der) }, brooms: { izq: pick(fix.brooms?.izq, res.brooms.izq), der: pick(fix.brooms?.der, res.brooms.der) }, sweepers: null, end: res.end, tapeColor: res.tapeColor });
       list = list.map(x => (x.id === fix.id ? rec : x));
     } else {
       rec = await shotsDb.save({ match_id: id, video_id: curVid, seed, ...res, labels: {} });
@@ -578,17 +617,20 @@ async function screen(id, wantVid, wantSel, go) {
       { id: 'edit', label: 'Datos de la sesión', icon: 'tag' },
       { id: 'calib', label: CAL ? 'Calibrar la pista de nuevo' : 'Calibrar la pista', icon: 'ruler' },
       { id: 'add', label: 'Añadir vídeos de lanzamientos', icon: 'plus' },
+      ...(liveSupported() ? [{ id: 'live', label: 'Grabar en directo', icon: 'video' }] : []),
       ...(VIDS.length > 1 ? [{ id: 'rmv', label: `Quitar el vídeo ${vidN}`, icon: 'trash-2', danger: true }] : []),
       { id: 'csv', label: 'Exportar tabla de lanzamientos', icon: 'download' },
       { id: 'del', label: 'Borrar la sesión', icon: 'trash-2', danger: true }
     ]);
     if (r === 'edit') {
       const d = await sessionForm(m); if (!d) return;
-      m = await matches.save({ ...m, title: d.title.trim(), place: d.place.trim(), calle: d.calle, date: d.date });
-      root.querySelector('h1').textContent = m.title; toast('Datos guardados', { type: 'success' });
+      const tapeChanged = (d.tape || 'amarillo') !== (m.tape || 'amarillo');
+      m = await matches.save({ ...m, title: d.title.trim(), place: d.place.trim(), calle: d.calle, date: d.date, tape: d.tape || 'amarillo' });
+      root.querySelector('h1').textContent = m.title; toast(tapeChanged && list.some(x => x.mode === 'piedra') ? 'Datos guardados. El nuevo color de la tira se usa en los lanzamientos que analices a partir de ahora (o con «Corregir piedra»).' : 'Datos guardados', { type: 'success', ms: tapeChanged ? 6000 : 3000 });
     }
     if (r === 'calib') startCalib();
     if (r === 'add') addVideos();
+    if (r === 'live') goLive();
     if (r === 'rmv') removeVideo();
     if (r === 'csv') exportCsv();
     if (r === 'del' && await confirmSheet('¿Borrar la sesión?', `Se borran ${VIDS.length === 1 ? 'el vídeo' : 'los ' + VIDS.length + ' vídeos'} y ${list.length === 1 ? '1 lanzamiento' : list.length + ' lanzamientos'}. No se puede deshacer.`, { ok: 'Borrar', danger: true })) {
@@ -597,6 +639,13 @@ async function screen(id, wantVid, wantSel, go) {
   };
 
   paintPanel(); paintShots(); paintDetail();
+  // aviso de formato (vertical o bandas negras): con el primer fotograma ya decodificado
+  (async () => {
+    try {
+      if (player.video.readyState < 2) await new Promise(r => { player.video.addEventListener('loadeddata', r, { once: true }); setTimeout(r, 3000); });
+      fmtIssue = formatIssue(player.video); if (fmtIssue && !running) paintPanel();
+    } catch (e) { /* sin aviso */ }
+  })();
   if (wantSel && list.some(x => x.id === wantSel)) select(wantSel, true);
   if (!CAL) setTimeout(() => { if (!CAL && !interaction) toast('Empieza calibrando la pista: pulsa «Calibrar pista».', { ms: 5000 }); }, 600);
   return () => {
